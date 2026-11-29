@@ -62,12 +62,13 @@ TC.rtPrioridades = () => {
 dash.draw('rtPriorN', (e) => {
   const L = TC.rtPrioridades(); if (!L) { e.textContent = '—'; return; }
   const n = L.reduce((s, o) => s + o.itens.length, 0);
-  e.textContent = L.length ? n + (n === 1 ? ' pedido' : ' pedidos') + ' em ' + L.length + (L.length === 1 ? ' rota' : ' rotas') : 'nenhuma';
+  const na = L.reduce((s, o) => s + o.itens.filter((x) => TC.pdCls(x) === 'atr').length, 0);
+  e.textContent = L.length ? n + (n === 1 ? ' pedido' : ' pedidos') + ' em ' + L.length + (L.length === 1 ? ' rota' : ' rotas') + (na ? ' · ' + na + (na === 1 ? ' atrasado' : ' atrasados') : '') : 'nenhuma';
 });
 dash.draw('rtPrior', (tb) => {
   const L = TC.rtPrioridades();
   if (!L) { tb.replaceChildren(); return; }
-  if (!L.length) { const tr = el('tr'), c = el('td', 'tc-empty', 'Nenhuma prioridade: sem pendentes de dias anteriores, rotas REPO ou reprogramadas.'); c.colSpan = 9; tr.append(c); tb.replaceChildren(tr); return; }
+  if (!L.length) { const tr = el('tr'), c = el('td', 'tc-empty', 'Nenhuma prioridade: sem pendentes de dias anteriores, rotas REPO ou reprogramadas.'); c.colSpan = 10; tr.append(c); tb.replaceChildren(tr); return; }
   tb.replaceChildren(...L.map((o) => {
     const tr = el('tr'), r = o.r0;
     const td = (t, cls) => { const c = el('td', cls, t); tr.append(c); return c; };
@@ -76,6 +77,9 @@ dash.draw('rtPrior', (tb) => {
     td(TC.stLabel[r.status_rota] || r.status_rota || '—');
     const pc = td(String(o.itens.length), 'n');
     pc.title = o.itens.map((x) => (x.codigo ? x.codigo + ' ' : '') + (x.cliente || '')).join('\n');
+    const at = o.itens.filter((x) => TC.pdCls(x) === 'atr');
+    const ac0 = td(at.length ? String(at.length) : '—', 'n' + (at.length ? ' nx-prior-atr' : ''));
+    if (at.length) ac0.title = 'Atrasados:\n' + at.map((x) => (x.codigo ? x.codigo + ' ' : '') + (x.cliente || '') + (x.janela ? ' (janela ' + x.janela + ')' : '')).join('\n');
     td(o.prev ? hm(o.prev.dt) + (o.prev.tipo === 'reprog' ? ' (reprog.)' : o.prev.standby ? ' (no CD)' : '') : '—');
     const ac = td('');
     const als = new Set(o.itens.map((x) => TC.alDaEntrega(x)).filter(Boolean));
