@@ -16,7 +16,7 @@ TC.rsDn = () => {
 };
 dash.draw('rsDn', (box) => {
   const o = TC.rsDn(); box.replaceChildren(); if (!o) return;
-  ['D+0', 'D+1', 'D+2', 'D+3 ou mais'].forEach((t, i) => {
+  ['D+0', 'D+1 (24 h)', 'D+2 (48 h)', 'D+3 (acima de 48 h)'].forEach((t, i) => {
     const n = o.d[i], pc = o.tot ? n / o.tot * 100 : 0;
     const c = document.createElement('div'); c.className = 'nx-dn-card nx-dnc-' + i;
     const h = document.createElement('div'); h.className = 'nx-dn-t'; h.textContent = t;
