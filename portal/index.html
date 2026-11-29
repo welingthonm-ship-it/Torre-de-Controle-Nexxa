@@ -206,7 +206,7 @@
 <dt>Concluída</dt><dd>Parada com “Entrega Efetuada” = SIM no relatório analítico de rotas.</dd>
 <dt>Pendente</dt><dd>Parada com “Entrega Efetuada” = NÃO; separada pelo status da rota (em execução, stand-by ou baldeio).</dd>
 <dt>SLA janela</dt><dd>Entrega na janela quando a chegada no cliente acontece antes da janela de atendimento (antecipada) ou até 1 hora depois do fim da janela, no dia previsto da entrega. Conta sobre as entregas avaliadas (“-” fica fora). O SIM/NÃO original do roteirizador continua guardado nos dados.</dd>
-<dt>On Time</dt><dd>Entregas com chegada no cliente até 1 hora depois do início da janela (antecipada também conta), no dia previsto, sobre as entregas realizadas avaliadas. O SIM/NÃO original do roteirizador continua guardado nos dados.</dd>
+<dt>On Time</dt><dd>Entregas com chegada no cliente até o horário final da janela, sem tolerância (antecipada também conta), no dia previsto, sobre as entregas realizadas avaliadas. O SIM/NÃO original do roteirizador continua guardado nos dados.</dd>
 <dt>OTIF</dt><dd>Entregas realizadas no prazo (On Time pela regra do portal) e sem ocorrência (Falta, Avaria, Qualidade, Devolução), sobre as entregas realizadas avaliadas. O SIM/NÃO original do roteirizador continua guardado nos dados.</dd>
 <dt>Ocorrências</dt><dd>Paradas com ocorrência registrada (Falta, Devolução Total, Avaria, Qualidade).</dd>
 <dt>Veículos por etapa</dt><dd>Cada rota do dia é um veículo. No pátio aguardando expedição: rota em stand-by ou em execução sem saída do CD registrada. Descarregando: já começou o atendimento de uma parada ainda não finalizada. Aguardando no cliente: chegou numa parada e o atendimento ainda não começou. Em rota: em execução, já saiu do CD e não está parado num cliente. É a situação no momento em que o relatório foi exportado.</dd>
@@ -782,7 +782,7 @@
 <dt>Período</dt><dd>Pela data da rota. As datas De e Até entram no período.</dd>
 <dt>Viagens</dt><dd>Rotas distintas por dia.</dd>
 <dt>SLA janela</dt><dd>Entregas antecipadas ou até 1 hora depois do fim da janela, no dia previsto, sobre as avaliadas (“-” fica fora).</dd>
-<dt>On Time</dt><dd>Entregas com chegada no cliente até 1 hora depois do início da janela (antecipada também conta), no dia previsto, sobre as entregas realizadas avaliadas. O SIM/NÃO original do roteirizador continua guardado nos dados.</dd>
+<dt>On Time</dt><dd>Entregas com chegada no cliente até o horário final da janela, sem tolerância (antecipada também conta), no dia previsto, sobre as entregas realizadas avaliadas. O SIM/NÃO original do roteirizador continua guardado nos dados.</dd>
 <dt>OTIF</dt><dd>Entregas realizadas no prazo (On Time pela regra do portal) e sem ocorrência (Falta, Avaria, Qualidade, Devolução), sobre as entregas realizadas avaliadas. O SIM/NÃO original do roteirizador continua guardado nos dados.</dd>
 <dt>Aderência ao app</dt><dd>Percentual das entregas realizadas cuja baixa foi feita no app do motorista a até 500 m do cliente (distância registrada pelo GPS do app na baixa). Baixa longe do cliente ou sem GPS conta como não aderente.</dd>
 <dt>Ocorrências</dt><dd>Quantidade de entregas com ocorrência registrada no período, o percentual sobre as entregas e a divisão por tipo (Falta, Devolução Total, Avaria, Qualidade).</dd>
@@ -999,7 +999,7 @@
 <dt>Motorista</dt><dd>Nome do motorista como está no relatório. Muitos estão cadastrados só com o primeiro nome, então o mesmo nome em transportadoras diferentes aparece em linhas separadas. Rotas sem motorista aparecem como “Não informado”.</dd>
 <dt>Viagens</dt><dd>Rotas distintas por dia.</dd>
 <dt>SLA janela</dt><dd>Entregas antecipadas ou até 1 hora depois do fim da janela, no dia previsto, sobre as avaliadas (“-” fica fora).</dd>
-<dt>On Time</dt><dd>Entregas com chegada no cliente até 1 hora depois do início da janela (antecipada também conta), no dia previsto, sobre as entregas realizadas avaliadas. O SIM/NÃO original do roteirizador continua guardado nos dados.</dd>
+<dt>On Time</dt><dd>Entregas com chegada no cliente até o horário final da janela, sem tolerância (antecipada também conta), no dia previsto, sobre as entregas realizadas avaliadas. O SIM/NÃO original do roteirizador continua guardado nos dados.</dd>
 <dt>OTIF</dt><dd>Entregas realizadas no prazo (On Time pela regra do portal) e sem ocorrência (Falta, Avaria, Qualidade, Devolução), sobre as entregas realizadas avaliadas. O SIM/NÃO original do roteirizador continua guardado nos dados.</dd>
 <dt>Aderência ao app</dt><dd>Percentual das entregas realizadas cuja baixa foi feita no app do motorista a até 500 m do cliente (distância registrada pelo GPS do app na baixa). Baixa longe do cliente ou sem GPS conta como não aderente.</dd>
 <dt>Ocorrências</dt><dd>Quantidade de entregas com ocorrência registrada no período, o percentual sobre as entregas e a divisão por tipo (Falta, Devolução Total, Avaria, Qualidade).</dd>
@@ -1124,7 +1124,7 @@
 <div class='tv-slide' data-slide='Nível de serviço de hoje' hidden>
 <div class='tv-big4'>
 <div class='tv-tile'><div class='tv-lbl'>SLA janela</div><div class='tv-num' data-draw='kpi' data-source='resumo_dia' data-field='sla_janela_pct' data-fmt='pct'>—</div><i class='nx-meter tv-meter' data-draw='meter' data-field='sla_janela_pct'></i><div class='tv-sub tv-regra'>Chegada até o fim da janela do cliente (+1 h de tolerância); antecipadas contam</div></div>
-<div class='tv-tile'><div class='tv-lbl'>On Time</div><div class='tv-num' data-draw='kpi' data-source='resumo_dia' data-field='on_time_pct' data-fmt='pct'>—</div><i class='nx-meter tv-meter' data-draw='meter' data-field='on_time_pct'></i><div class='tv-sub tv-regra'>Chegada até o início da janela do cliente (+1 h de tolerância)</div></div>
+<div class='tv-tile'><div class='tv-lbl'>On Time</div><div class='tv-num' data-draw='kpi' data-source='resumo_dia' data-field='on_time_pct' data-fmt='pct'>—</div><i class='nx-meter tv-meter' data-draw='meter' data-field='on_time_pct'></i><div class='tv-sub tv-regra'>Chegada até o fim da janela do cliente</div></div>
 <div class='tv-tile'><div class='tv-lbl'>OTIF</div><div class='tv-num' data-draw='kpi' data-source='resumo_dia' data-field='otif_pct' data-fmt='pct'>—</div><i class='nx-meter tv-meter' data-draw='meter' data-field='otif_pct'></i><div class='tv-sub tv-regra'>Entrega no horário (On Time) e sem ocorrência</div></div>
 <div class='tv-tile tv-warn'><div class='tv-lbl'>Faltas</div><div class='tv-num' data-draw='tvFaltas' data-k='qtd' data-source='ocorrencias_dia' data-field='qtd'>—</div><i class='nx-meter nx-meter-warn tv-meter' data-draw='tvFaltas' data-k='bar'></i><div class='tv-sub'><span data-draw='tvFaltas' data-k='pct'>—</span> das entregas do dia</div></div>
 </div>

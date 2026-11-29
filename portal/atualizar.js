@@ -239,14 +239,14 @@ window.nxTransform = (function () {
     if (isNaN(limite) || isNaN(real)) return orig;
     return real <= limite ? 'SIM' : 'NÃO';
   }
-  // Regra do On Time: chegada até 1 hora depois do INÍCIO da janela, pelo horário do dia em que chegou
+  // Regra do On Time: chegada até o horário FINAL da janela (sem tolerância), pelo horário do dia em que chegou
   // (antecipada também conta). Pendentes ficam como vieram do roteirizador.
   function onTime(janela, chegPrev, chegReal, entregue, orig) {
     if (entregue !== 'SIM' || !chegReal || !janela) return orig;
     var p = String(janela).split('–'), ini = hm(p[0]), fim = hm(p[1]);
     if (ini === null) return orig;
-    if (fim !== null && ini !== fim) { if (String(chegReal).slice(0, 10) < alvo(janela, chegPrev, chegReal)) return 'SIM'; var c = hm(String(chegReal).slice(11, 16)); return c === null ? orig : (c <= ini + TOLERANCIA_MIN ? 'SIM' : 'NÃO'); }
-    var limite = Date.parse(alvo(janela, chegPrev, chegReal) + 'T' + p[0] + ':00Z') + TOLERANCIA_MIN * 60000;
+    if (fim !== null && ini !== fim) { if (String(chegReal).slice(0, 10) < alvo(janela, chegPrev, chegReal)) return 'SIM'; var c = hm(String(chegReal).slice(11, 16)); return c === null ? orig : (c <= fim ? 'SIM' : 'NÃO'); }
+    var limite = Date.parse(alvo(janela, chegPrev, chegReal) + 'T' + (fim !== null ? p[1] : p[0]) + ':00Z');
     var real = Date.parse(String(chegReal).replace(' ', 'T') + ':00Z');
     if (isNaN(limite) || isNaN(real)) return orig;
     return real <= limite ? 'SIM' : 'NÃO';

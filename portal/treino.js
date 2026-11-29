@@ -57,7 +57,7 @@ TC.guiaRastreioBlocos = () => [
   ['Previsão em vermelho', 'Deve chegar mais de 1 hora depois do fim da janela: avisar o cliente antes.']]},
 {t: 'h2', s: 'Situação e indicadores'},
 {t: 'li', s: 'Situação: Entregue, Entregue com ocorrência, Devolução total, Entregue (baixa manual) ou Pendente.'},
-{t: 'li', s: 'SLA janela: SIM quando chega até 1 hora depois do fim da janela. On Time: até 1 hora depois do início da janela.'},
+{t: 'li', s: 'SLA janela: SIM quando chega até 1 hora depois do fim da janela. On Time: até o horário final da janela, sem tolerância.'},
 {t: 'h2', s: 'O que fazer quando…'},
 {t: 'li', s: 'O cliente pergunta do pedido: abrir 4.1, passar a situação e a previsão da tela. Se a rota tiver alerta, explicar o motivo registrado.'},
 {t: 'li', s: 'Uma rota recebe alerta: em 5.1 Alertas, avisar os clientes e marcar "cliente informado" (pode selecionar vários de uma vez).'},
