@@ -3,7 +3,7 @@
 (() => {
 const W = window;
 TC.janAviso = 30;          // minutos antes do fim da janela
-TC.priorDias = 10;         // olha pendentes dos últimos 10 dias antes do dia monitorado
+TC.priorDias = 3;          // olha pendentes dos últimos 3 dias antes do dia monitorado
 const MIN = 60000;
 const hm = (dt) => { const s = TC.fdt(dt); return s.length > 10 ? s.slice(0, 5) + ' ' + s.slice(11, 16) : s; };
 const d0 = (iso, n) => { const a = iso.split('-').map(Number), d = new Date(a[0], a[1] - 1, a[2] - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
