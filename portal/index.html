@@ -1622,7 +1622,7 @@ if (al) ac.append(TC.alBadge(al));
 if (TC.alPode) { const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'nx-al-btn'; bt.textContent = al ? 'Editar' : 'Inserir alerta'; bt.onclick = () => TC.alAbrir(r.data, r.rota); ac.append(bt); const bc = document.createElement('button'); bc.type = 'button'; bc.className = 'nx-al-btn'; bc.textContent = 'Por cliente'; bc.onclick = () => TC.alAbrir(r.data, r.rota, 'clientes'); ac.append(bc); }
 else if (!al) ac.textContent = '—';
 if (al) tr.classList.add('nx-al-row');
-{ const nc = TC.alCliDe(r.data, r.rota); if (nc.length) { const c = document.createElement('span'); c.className = 'nx-al-clin'; c.textContent = nc.reduce((s, a) => s + (a.ids || []).length, 0) + ' cliente(s) com alerta'; ac.append(c); } }
+{ const nc = TC.alCliDe(r.data, r.rota).filter((a) => a.tipo !== 'normalizado'); if (nc.length) { const c = document.createElement('span'); c.className = 'nx-al-clin'; c.textContent = nc.reduce((s, a) => s + (a.ids || []).length, 0) + ' cliente(s) com alerta'; ac.append(c); } }
 if (TC.rtLinhaExtra) TC.rtLinhaExtra(tr, r, st);
 if (TC.alPode) { tr.classList.add('nx-click'); tr.title = 'Clique para registrar alerta em clientes específicos desta rota'; tr.onclick = (ev) => { if (ev.target.closest('button, a, input, select')) return; TC.alAbrir(r.data, r.rota, 'clientes'); }; }
 return tr;
@@ -2163,9 +2163,11 @@ TC.logClientes = (data, rota, ids) => { const g = dash.data('entregas_cliente'),
 TC.alCli = W.__nxAlCli || new Map(); W.__nxAlCli = TC.alCli;
 TC.alBx = W.__nxAlBx || new Map(); W.__nxAlBx = TC.alBx;
 TC.alCliDe = (data, rota) => Array.from(TC.alCli.values()).filter((a) => a.data === data && a.rota === rota);
+// histórico do cliente: registros de situação normalizada (não são alerta)
+TC.alHistDe = (r) => (r ? TC.alCliDe(r.data, r.rota).filter((a) => a.tipo === 'normalizado' && (a.ids || []).includes(r.id)).sort((x, y) => String(x.em || '').localeCompare(String(y.em || ''))) : []);
 TC.alDaEntrega = (r) => {
 if (!r) return null;
-const c = TC.alCliDe(r.data, r.rota).filter((a) => (a.ids || []).includes(r.id)).sort((x, y) => String(y.em || '').localeCompare(String(x.em || '')))[0];
+const c = TC.alCliDe(r.data, r.rota).filter((a) => a.tipo !== 'normalizado' && (a.ids || []).includes(r.id)).sort((x, y) => String(y.em || '').localeCompare(String(x.em || '')))[0];
 return c || TC.alDe(r.data, r.rota);
 };
 TC.alBadge = (a) => { const b = document.createElement('span'); b.className = 'nx-al nx-al-' + (TC.alTipos[a.tipo] ? a.tipo : 'outro'); b.textContent = TC.alTipos[a.tipo] || 'Alerta'; if (a.obs) b.title = a.obs; return b; };
@@ -2322,6 +2324,7 @@ if (a) t.append(TC.alBadge(a)); else { const n = document.createElement('span');
 if (TC.alPode) { const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'nx-al-btn'; bt.textContent = a ? 'Editar alerta' : 'Inserir alerta'; bt.onclick = () => TC.alAbrir(r.data, r.rota); t.append(bt); }
 el.append(t);
 if (a && a.obs) { const o = document.createElement('div'); o.textContent = a.obs; el.append(o); }
+TC.alHistDe(r).forEach((h) => { const o = document.createElement('div'); o.className = 'nx-al-hist'; o.textContent = 'Histórico · ' + (h.em ? new Date(h.em).toLocaleString('pt-BR', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}) + ' · ' : '') + (h.obs || 'Situação normalizada'); el.append(o); });
 if (a) { const q = document.createElement('div'); q.className = 'tc-sub';
 const inf = a.informados && a.informados[r.id];
 if (inf) { const ok = document.createElement('div'); ok.className = 'nx-cs-st b'; ok.textContent = 'Cliente informado em ' + new Date(inf.em).toLocaleString('pt-BR', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}); el.append(ok); }
@@ -2461,7 +2464,7 @@ const g = dash.data('entregas_cliente');
 const rows = g.status === 'ok' ? g.data : [];
 const by = new Map();
 rows.forEach((r) => { if (!TC.isEnt(r) && !TC.zerada(r) && (!TC.hojeOk || TC.hojeOk(r))) { const k = r.data + '|' + r.rota; if (!by.has(k)) by.set(k, []); by.get(k).push(r); } });
-const lista = Array.from(TC.al.values()).filter((a) => a.tipo !== 'baixa_manual').concat(Array.from(TC.alCli.values())).map((a) => {
+const lista = Array.from(TC.al.values()).filter((a) => a.tipo !== 'baixa_manual').concat(Array.from(TC.alCli.values()).filter((a) => a.tipo !== 'normalizado')).map((a) => {
 const peds = (by.get(a.data + '|' + a.rota) || []).filter((p) => a.escopo !== 'clientes' || (a.ids || []).includes(p.id)).slice().sort((x, y) => +x.seq_planejada - +y.seq_planejada);
 const informar = peds.filter((p) => !TC.csInf(a, p.id)).length;
 return {a, peds, informar, informados: peds.length - informar};

@@ -61,7 +61,7 @@ dash.draw('alRmBox', (box) => {
   });
   if (n > 12) ul.append(el('li', '', '… e mais ' + (n - 12)));
   box.append(ul);
-  box.append(el('p', 'nx-rm-obs', 'Ao remover, o alerta some das observações dos clientes e fica registrada para ' + (n === 1 ? 'ele' : 'eles') + ' a observação "' + TC.alNormObs + '". O Customer Service recebe de novo esses clientes em 5.1 Alertas para avisar.'));
+  box.append(el('p', 'nx-rm-obs', 'Ao remover, o alerta some das observações dos clientes e fica registrada para ' + (n === 1 ? 'ele' : 'eles') + ' a observação "' + TC.alNormObs + '" no histórico do cliente (não gera novo alerta).'));
   if (R.erro) box.append(el('p', 'nx-al-err', 'Não foi possível remover agora. Tente de novo.'));
   const acts = el('div', 'nx-al-acts');
   const ok = el('button', 'nx-btn', R.salvando ? 'Removendo…' : 'Remover e registrar observação'); ok.type = 'button'; ok.disabled = R.salvando;

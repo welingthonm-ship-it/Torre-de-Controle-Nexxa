@@ -36,7 +36,7 @@ TC.relFimDoc = () => {
     const p0 = prevs[0];
     return {k, r0, it, al, atr, prev: p0 ? hm(p0.dt) + (p0.tipo === 'reprog' ? ' (reprog.)' : p0.standby ? ' (no CD)' : '') : '—'};
   }).sort((a, b) => (!!b.al - !!a.al) || (b.atr - a.atr) || (b.it.length - a.it.length));
-  const als = Array.from(TC.al.values()).concat(Array.from((TC.alCli || new Map()).values())).filter((a) => a && dentro(a.data) && a.tipo !== 'baixa_manual').sort((a, b) => String(a.em || '').localeCompare(String(b.em || '')));
+  const als = Array.from(TC.al.values()).concat(Array.from((TC.alCli || new Map()).values()).filter((a) => a.tipo !== 'normalizado')).filter((a) => a && dentro(a.data) && a.tipo !== 'baixa_manual').sort((a, b) => String(a.em || '').localeCompare(String(b.em || '')));
   const baixas = Array.from(TC.al.values()).filter((a) => a && dentro(a.data) && a.tipo === 'baixa_manual').length;
   const semInfo = als.reduce((s, a) => s + ((csDe(a) || {}).informar || 0), 0);
 
