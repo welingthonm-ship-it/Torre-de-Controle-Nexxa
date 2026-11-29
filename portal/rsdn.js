@@ -29,3 +29,62 @@ dash.draw('rsDn', (box) => {
 });
 if (TC.rsDraws && !TC.rsDraws.includes('rsDn')) TC.rsDraws.push('rsDn');
 })();
+// ---- Pop-up com os pedidos e rotas por trás de cada card (atrasos e D+N) ----
+(() => {
+const W = window;
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+const hm = (s) => (s ? String(s).slice(8, 10) + '/' + String(s).slice(5, 7) + ' ' + String(s).slice(11, 16) : '—');
+const dias = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000);
+const chegou = (r) => { const bx = TC.bxDe ? TC.bxDe(r) : null; return r.chegada_real || (bx && bx.entregue_em) || ''; };
+// min depois do fim da janela no dia da chegada
+const depoisFim = (r) => { const fim = String(r.janela || '').split('–')[1], c = chegou(r); if (!/^\d\d:\d\d$/.test(fim || '') || !c) return null; const a = TC.tmin(c), b = TC.tmin(c.slice(0, 10) + ' ' + fim); return a !== null && b !== null ? a - b : null; };
+TC.rsPopTipos = {
+  sla: {t: 'Fora do SLA janela', d: 'Entregas com SLA janela NÃO (chegaram mais de 1 h depois do fim da janela).', f: (r) => r.sla_janela === 'NÃO'},
+  ontime: {t: 'Fora do On Time', d: 'Entregas realizadas depois do horário final da janela.', f: (r) => r.on_time === 'NÃO'},
+  otif: {t: 'Fora do OTIF', d: 'Entregas fora do prazo ou com ocorrência.', f: (r) => r.otif === 'NÃO'},
+  d0: {t: 'Entregues em D+0', d: 'Chegaram no mesmo dia da carga.', f: (r) => TC.isEnt(r) && chegou(r) && dias(r.data, chegou(r).slice(0, 10)) <= 0},
+  d1: {t: 'Entregues em D+1 (24 h)', d: 'Chegaram 1 dia depois da carga.', f: (r) => TC.isEnt(r) && chegou(r) && dias(r.data, chegou(r).slice(0, 10)) === 1},
+  d2: {t: 'Entregues em D+2 (48 h)', d: 'Chegaram 2 dias depois da carga.', f: (r) => TC.isEnt(r) && chegou(r) && dias(r.data, chegou(r).slice(0, 10)) === 2},
+  d3: {t: 'Entregues em D+3 (acima de 48 h)', d: 'Chegaram 3 ou mais dias depois da carga.', f: (r) => TC.isEnt(r) && chegou(r) && dias(r.data, chegou(r).slice(0, 10)) >= 3}
+};
+TC.rsPop = W.__nxRsPop || null;
+TC.rsPopAbrir = (k) => { TC.rsPop = W.__nxRsPop = {k, q: ''}; document.querySelectorAll('#rs-pop').forEach((m) => { m.hidden = false; }); dash.draw('rsPopBox'); };
+const fecha = () => { TC.rsPop = W.__nxRsPop = null; document.querySelectorAll('#rs-pop').forEach((m) => { m.hidden = true; }); };
+dash.draw('rsPopBox', (box) => {
+  const P = TC.rsPop; box.replaceChildren(); if (!P) return;
+  const T = TC.rsPopTipos[P.k], c = TC.rsCalc ? TC.rsCalc() : null; if (!T || !c) return;
+  const L = c.rows.filter(T.f).sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : String(a.rota).localeCompare(String(b.rota)) || (+a.seq_planejada || 0) - (+b.seq_planejada || 0)));
+  const rotas = new Set(L.map((r) => r.data + '|' + r.rota));
+  const head = el('div', 'nx-pop-head');
+  head.append(el('h3', '', T.t + ' · ' + TC.fmt(L.length, 'int') + (L.length === 1 ? ' pedido' : ' pedidos') + ' em ' + TC.fmt(rotas.size, 'int') + (rotas.size === 1 ? ' rota' : ' rotas')));
+  const x = el('button', 'nx-btn nx-btn-sec', 'Fechar'); x.type = 'button'; x.onclick = fecha; head.append(x);
+  box.append(head, el('p', 'tc-sub', T.d + ' Segue os filtros do Resumo do dia.'));
+  // por rota
+  const pr = new Map(); L.forEach((r) => { const k = r.data + '|' + r.rota; if (!pr.has(k)) pr.set(k, {r, n: 0}); pr.get(k).n++; });
+  const top = Array.from(pr.values()).sort((a, b) => b.n - a.n).slice(0, 12);
+  if (top.length) { const rl = el('div', 'nx-pop-rotas'); rl.append(el('b', '', 'Rotas com mais pedidos: ')); top.forEach((o, i) => rl.append((i ? ' · ' : '') + o.r.rota + ' ' + TC.fdt(o.r.data).slice(0, 5) + ' (' + o.n + ')')); box.append(rl); }
+  const bs = el('input', 'nx-input nx-pop-busca'); bs.type = 'search'; bs.placeholder = 'Filtrar por rota, cliente, motorista ou transportadora'; bs.value = P.q;
+  box.append(bs);
+  const wrap = el('div', 'tc-tablewrap nx-pop-tab'), tb = el('table', 'tc-table'), th = el('tr');
+  ['Data', 'Rota', 'Transportadora', 'Motorista', 'Cliente', 'Janela', 'Chegada', 'Após fim da janela', 'Ocorrência'].forEach((h) => th.append(el('th', '', h)));
+  const thead = el('thead'); thead.append(th); const tbody = el('tbody'); tb.append(thead, tbody); wrap.append(tb); box.append(wrap);
+  const pinta = () => {
+    const q = P.q.trim().toLowerCase(), V = L.filter((r) => !q || [r.rota, r.cliente, r.codigo, r.motorista, r.transportadora].join(' ').toLowerCase().includes(q));
+    tbody.replaceChildren(...V.slice(0, 500).map((r) => {
+      const tr = el('tr'), dm = depoisFim(r);
+      [TC.fdt(r.data).slice(0, 5), r.rota, r.transportadora || '—', r.motorista || '—', (r.codigo ? r.codigo + ' · ' : '') + (r.cliente || ''), r.janela || '—', hm(chegou(r)), dm === null ? '—' : dm > 0 ? '+' + TC.fmin(dm) : 'no prazo', r.ocorrencia || '—'].forEach((v, i) => tr.append(el('td', i === 7 && dm > 0 ? 'nx-pop-atr' : '', v)));
+      return tr;
+    }));
+    if (V.length > 500) { const tr = el('tr'), td = el('td', 'tc-empty', 'Mostrando 500 de ' + V.length + '. Use o filtro acima.'); td.colSpan = 9; tr.append(td); tbody.append(tr); }
+    if (!V.length) { const tr = el('tr'), td = el('td', 'tc-empty', 'Nenhum pedido.'); td.colSpan = 9; tr.append(td); tbody.append(tr); }
+  };
+  bs.oninput = () => { P.q = bs.value; P.foco = true; dash.draw('rsPopBox'); };
+  pinta();
+  if (P.foco) setTimeout(() => { bs.focus(); const n = bs.value.length; try { bs.setSelectionRange(n, n); } catch (e) { /* segue */ } }, 0);
+});
+document.querySelectorAll('#rs-pop').forEach((m) => { m.onclick = (ev) => { if (ev.target === m) fecha(); }; m.onkeydown = (ev) => { if (ev.key === 'Escape') fecha(); }; });
+// cards clicáveis: SLA, On Time, OTIF (atrasos) e os cards D+N
+const liga = (sel, k) => document.querySelectorAll(sel).forEach((c) => { c.classList.add('nx-click-card'); c.tabIndex = 0; c.setAttribute('role', 'button'); c.title = 'Clique para ver os pedidos e rotas'; c.onclick = () => TC.rsPopAbrir(k); c.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); TC.rsPopAbrir(k); } }; });
+liga('#card-sla', 'sla'); liga('#card-ontime', 'ontime'); liga('#card-otif', 'otif');
+document.querySelectorAll('[data-draw=rsDn]').forEach((g) => { g.onclick = (ev) => { const c = ev.target.closest('.nx-dn-card'); if (!c) return; const i = [0, 1, 2, 3].find((n) => c.classList.contains('nx-dnc-' + n)); if (i !== undefined) TC.rsPopAbrir('d' + i); }; });
+})();

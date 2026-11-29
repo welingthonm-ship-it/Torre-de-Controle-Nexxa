@@ -569,3 +569,14 @@ tr.nx-jan-row td{background:#FFF4F2}
 .nx-dn-bar{display:block;height:6px;border-radius:3px;background:#F2F4F7;margin-top:8px;overflow:hidden}
 .nx-dn-bar b{display:block;height:100%;background:#067647}
 .nx-dnc-1 .nx-dn-bar b{background:#2E90FA}.nx-dnc-2 .nx-dn-bar b{background:#DC6803}.nx-dnc-3 .nx-dn-bar b{background:#B42318}
+/* Resumo: cards clicáveis e pop-up de pedidos */
+.nx-click-card,.nx-dn-card{cursor:pointer}
+.nx-click-card:hover,.nx-dn-card:hover{box-shadow:0 0 0 2px #2E90FA55}
+.nx-rm-box.nx-pop-box{max-width:1100px}
+.nx-pop-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.nx-pop-head h3{margin:0}
+.nx-pop-rotas{font-size:12px;margin:6px 0;color:var(--color-text-secondary,#475467)}
+.nx-pop-busca{width:100%;margin:6px 0 8px}
+.nx-pop-tab{max-height:55vh;overflow:auto}
+.nx-pop-tab td{font-size:12px}
+td.nx-pop-atr{color:#B42318;font-weight:700}
