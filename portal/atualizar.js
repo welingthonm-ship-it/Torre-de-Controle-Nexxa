@@ -257,7 +257,14 @@ window.nxTransform = (function () {
     if (entregue !== 'SIM' || (onTimeV !== 'SIM' && onTimeV !== 'NÃO')) return orig;
     return onTimeV === 'SIM' && !ocorrencia ? 'SIM' : 'NÃO';
   }
+  // Janela cadastrada começando entre 00:00 e 05:59 é corrigida para 06:00–08:00.
+  function corrJanela(j) {
+    var p = String(j || '').split('–'), h = /^(\d\d):(\d\d)$/.exec(p[0] || '');
+    if (!h) return j;
+    return (+h[1]) * 60 + (+h[2]) < 360 ? '06:00–08:00' : j;
+  }
   function aplicaSla(r) {
+    if (r.janela && corrJanela(r.janela) !== r.janela) r = Object.assign({}, r, {janela_cadastro: r.janela_cadastro || r.janela, janela: corrJanela(r.janela)});
     var orig = r.sla_janela_relatorio != null && r.sla_janela_relatorio !== '' ? r.sla_janela_relatorio : r.sla_janela;
     var origOt = r.on_time_relatorio != null && r.on_time_relatorio !== '' ? r.on_time_relatorio : r.on_time;
     var origOf = r.otif_relatorio != null && r.otif_relatorio !== '' ? r.otif_relatorio : r.otif;
@@ -322,6 +329,7 @@ window.nxTransform = (function () {
       var ll = coord(g(row, 'Latitude Cliente'), g(row, 'Longitude Cliente'));
       if (!ll[0]) ll = coord(g(row, 'Latitude Entrega'), g(row, 'Longitude Entrega'));
       var ji = s(g(row, 'Janela Atendimento Entrega Inicial (1)')), jf = s(g(row, 'Janela Atendimento Entrega Final (1)'));
+      var jOrig = ji && jf ? ji + '–' + jf : '', jCorr = corrJanela(jOrig); if (jCorr !== jOrig) { ji = '06:00'; jf = '08:00'; }
       out.push({
         data: data, codigo: codigo, cliente: s(g(row, 'Nome Cliente')), grupo: s(g(row, 'ID Tipo Cliente')), endereco: s(g(row, 'Endereço')), bairro: s(g(row, 'Bairro')),
         cidade: s(g(row, 'Cidade')), uf: s(g(row, 'Estado')), lat: ll[0], lon: ll[1], rota: rota, transportadora: s(g(row, 'Nome Transportadora')),
