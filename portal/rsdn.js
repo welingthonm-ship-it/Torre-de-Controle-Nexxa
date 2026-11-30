@@ -1,6 +1,6 @@
 // Resumo do dia: entregas realizadas por prazo (D+0, D+1, D+2, D+3 ou mais) = dias entre a data da carga e a chegada no cliente.
 (() => {
-const F = TC.rsF; if (F) F.cli = null;   // o filtro por cliente saiu do Resumo do dia
+const F = TC.rsF;
 const p2 = (n) => String(n).padStart(2, '0');
 const dias = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000);
 TC.rsDn = () => {
