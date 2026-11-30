@@ -31,12 +31,12 @@ TC.relFimDoc = () => {
   const csMap = new Map(csL.filter((x) => x.a.escopo !== 'clientes').map((x) => [x.a.data + '|' + x.a.rota, x]));
   const csDe = (a) => csL.find((x) => x.a === a) || (a.escopo === 'clientes' ? null : csMap.get(a.data + '|' + a.rota));
   const G = Array.from(porRota.entries()).map(([k, it]) => {
-    const r0 = it[0], al = TC.alDe(r0.data, r0.rota) || it.map((r) => TC.alDaEntrega(r)).find(Boolean), atr = it.filter((r) => TC.pdCls(r) === 'atr').length;
+    const r0 = it[0], al = it.map((r) => TC.alDaEntrega(r)).find(Boolean), atr = it.filter((r) => TC.pdCls(r) === 'atr').length;
     const prevs = it.map((r) => TC.prevAtual(r)).filter((p) => p && p.dt).sort((a, b) => (a.dt < b.dt ? -1 : 1));
     const p0 = prevs[0];
     return {k, r0, it, al, atr, prev: p0 ? hm(p0.dt) + (p0.tipo === 'reprog' ? ' (reprog.)' : p0.standby ? ' (no CD)' : '') : '—'};
   }).sort((a, b) => (!!b.al - !!a.al) || (b.atr - a.atr) || (b.it.length - a.it.length));
-  const als = Array.from(TC.al.values()).concat(Array.from((TC.alCli || new Map()).values()).filter((a) => a.tipo !== 'normalizado')).filter((a) => a && dentro(a.data) && a.tipo !== 'baixa_manual').sort((a, b) => String(a.em || '').localeCompare(String(b.em || '')));
+  const als = Array.from(TC.al.values()).filter((a) => a.tipo !== 'normalizado').concat(Array.from((TC.alCli || new Map()).values()).filter((a) => a.tipo !== 'normalizado')).filter((a) => a && dentro(a.data) && a.tipo !== 'baixa_manual').sort((a, b) => String(a.em || '').localeCompare(String(b.em || '')));
   const baixas = Array.from(TC.al.values()).filter((a) => a && dentro(a.data) && a.tipo === 'baixa_manual').length;
   const semInfo = als.reduce((s, a) => s + ((csDe(a) || {}).informar || 0), 0);
 

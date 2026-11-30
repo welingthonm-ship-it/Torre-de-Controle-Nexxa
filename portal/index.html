@@ -2060,7 +2060,7 @@ const rows = g.data.filter((r) => r.data === day && +r.pendentes > 0).sort((a, b
 tb.replaceChildren(...rows.map((r) => {
 const st = document.createElement('span'); st.className = 'tv-st'; st.textContent = TC.stLabel[r.status_rota] || r.status_rota;
 st.style.color = r.status_rota === 'StandBy' ? '#FF9A8F' : r.status_rota === 'EmExecucao' ? '#F4C152' : '#CFE8D7';
-const tvAl = TC.alDe(r.data, r.rota);
+const tvAl0 = TC.alDe(r.data, r.rota), tvAl = tvAl0 && tvAl0.tipo !== 'normalizado' ? tvAl0 : null;
 return TC.tvRow([[r.rota], [r.transportadora, 'tv-wrap'], [tvAl ? (() => { const w = document.createElement('span'); w.append(st, ' ', TC.alBadge(tvAl)); return w; })() : st], [TC.fmt(r.entregas, 'int'), 'n'], [TC.fmt(r.pendentes, 'int'), 'n'], [TC.tvBar(r.pct_concluidas, TC.tvCor(TC.num(r.pct_concluidas) || 0))]]);
 }));
 });
@@ -2164,11 +2164,13 @@ TC.alCli = W.__nxAlCli || new Map(); W.__nxAlCli = TC.alCli;
 TC.alBx = W.__nxAlBx || new Map(); W.__nxAlBx = TC.alBx;
 TC.alCliDe = (data, rota) => Array.from(TC.alCli.values()).filter((a) => a.data === data && a.rota === rota);
 // histórico do cliente: registros de situação normalizada (não são alerta)
-TC.alHistDe = (r) => (r ? TC.alCliDe(r.data, r.rota).filter((a) => a.tipo === 'normalizado' && (a.ids || []).includes(r.id)).sort((x, y) => String(x.em || '').localeCompare(String(y.em || ''))) : []);
+TC.alHistDe = (r) => (r ? TC.alCliDe(r.data, r.rota).filter((a) => a.tipo === 'normalizado' && (a.ids || []).includes(r.id)).concat([TC.alDe(r.data, r.rota)].filter((a) => a && a.tipo === 'normalizado')).sort((x, y) => String(x.em || '').localeCompare(String(y.em || ''))) : []);
 TC.alDaEntrega = (r) => {
 if (!r) return null;
 const c = TC.alCliDe(r.data, r.rota).filter((a) => a.tipo !== 'normalizado' && (a.ids || []).includes(r.id)).sort((x, y) => String(y.em || '').localeCompare(String(x.em || '')))[0];
-return c || TC.alDe(r.data, r.rota);
+if (c) return c;
+const a = TC.alDe(r.data, r.rota);
+return a && a.tipo !== 'normalizado' ? a : null;   // situação normalizada é só histórico
 };
 TC.alBadge = (a) => { const b = document.createElement('span'); b.className = 'nx-al nx-al-' + (TC.alTipos[a.tipo] ? a.tipo : 'outro'); b.textContent = TC.alTipos[a.tipo] || 'Alerta'; if (a.obs) b.title = a.obs; return b; };
 TC.alRedraw = () => { TC.__bxv = (TC.__bxv || 0) + 1; dash.draw('alCliExist'); dash.draw('rtPrior'); dash.draw('rsRoads'); TC.psCache = {}; TC.rsC = null; TC.mpCache = null; ['rotas', 'pend', 'cliEnt', 'entAlerta', 'entSit', 'entPrev', 'tvRotas', 'alRota', 'alBxList', 'pdList', 'pdN', 'csList', 'csN', 'csTab', 'rtClsN', 'psDia', 'psTv', 'psCli', 'mapa', 'mpN', 'dnK', 'dnRes', 'dnAgenda', 'dnRotas'].forEach((n) => dash.draw(n)); if (TC.rsRedraw) TC.rsRedraw(); if (TC.cgRedraw) TC.cgRedraw(); };
@@ -2464,7 +2466,7 @@ const g = dash.data('entregas_cliente');
 const rows = g.status === 'ok' ? g.data : [];
 const by = new Map();
 rows.forEach((r) => { if (!TC.isEnt(r) && !TC.zerada(r) && (!TC.hojeOk || TC.hojeOk(r))) { const k = r.data + '|' + r.rota; if (!by.has(k)) by.set(k, []); by.get(k).push(r); } });
-const lista = Array.from(TC.al.values()).filter((a) => a.tipo !== 'baixa_manual').concat(Array.from(TC.alCli.values()).filter((a) => a.tipo !== 'normalizado')).map((a) => {
+const lista = Array.from(TC.al.values()).filter((a) => a.tipo !== 'baixa_manual' && a.tipo !== 'normalizado').concat(Array.from(TC.alCli.values()).filter((a) => a.tipo !== 'normalizado')).map((a) => {
 const peds = (by.get(a.data + '|' + a.rota) || []).filter((p) => a.escopo !== 'clientes' || (a.ids || []).includes(p.id)).slice().sort((x, y) => +x.seq_planejada - +y.seq_planejada);
 const informar = peds.filter((p) => !TC.csInf(a, p.id)).length;
 return {a, peds, informar, informados: peds.length - informar};
