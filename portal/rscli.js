@@ -84,10 +84,12 @@ TC.rsCliDoc = () => {
   // rotas do dia que atenderam o cliente
   const porRota = new Map(); rows.forEach((r) => { const k = r.data + '|' + r.rota; if (!porRota.has(k)) porRota.set(k, []); porRota.get(k).push(r); });
   const RT = Array.from(porRota.values()).sort((a, b) => (a[0].data < b[0].data ? -1 : a[0].data > b[0].data ? 1 : String(a[0].rota).localeCompare(String(b[0].rota))));
+  if (TC.__rsCliFull) {   // só no Excel; o PDF não traz a tabela de rotas
   B.push({t: 'h1', s: 'Rotas do dia que atenderam o cliente (' + RT.length + ')'});
   B.push({t: 'table', cols: [{h: 'Data', w: 10}, {h: 'Rota', w: 12}, {h: 'Transportadora', w: 22}, {h: 'Motorista', w: 22}, {h: 'Status', w: 13}, {h: 'Entr.', w: 8}, {h: 'Concl.', w: 9}, {h: 'Pend.', w: 8}, {h: 'SLA', w: 10}],
     rows: RT.slice(0, TC.__rsCliFull ? Infinity : 150).map((L) => { const r0 = L[0], s2 = conta(L, 'sla_janela'); return [TC.fdt(r0.data).slice(0, 5), r0.rota, r0.transportadora || '—', r0.motorista || '—', TC.stLabel[r0.status_rota] || r0.status_rota || '—', String(L.length), String(L.filter((r) => TC.isEnt(r)).length), String(L.filter((r) => !TC.isEnt(r)).length), pct(s2[0], s2[1])]; })});
-  if (RT.length > 150 && !TC.__rsCliFull) B.push({t: 'p', s: 'Mostrando as 150 primeiras rotas. Reduza o período para ver todas.'});
+  if (false) B.push({t: 'p', s: 'Mostrando as 150 primeiras rotas. Reduza o período para ver todas.'});
+  }
   // alertas
   if (als.size) {
     B.push({t: 'h1', s: 'Alertas registrados'});
