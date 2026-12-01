@@ -221,6 +221,18 @@
         "avulsas",
         "treinamento"
       ]
+    },
+    "consulta_gestao": {
+      "nome": "Gestão – Resumo, rankings, consultas e histórico",
+      "abas": [
+        "monitoramento",
+        "transportadoras",
+        "motoristas",
+        "clientes-rk",
+        "consulta-cliente",
+        "consulta-carga",
+        "historico"
+      ]
     }
   }
 }
