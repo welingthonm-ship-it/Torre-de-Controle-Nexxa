@@ -27,6 +27,7 @@
 <div class='nx-sg' role='presentation'><div class='nx-sg-h'><span class='nx-n'>4</span> Rastreio</div>
 <button type='button' role='tab' data-tab='consulta-cliente' aria-selected='false' data-nome='Rastreio - Consulta cliente' title='Rastreio - Consulta cliente'><span class='nx-n'>4.1</span> <span class='nx-lab'>Consulta cliente</span></button>
 <button type='button' role='tab' data-tab='consulta-carga' aria-selected='false' data-nome='Rastreio - Consulta carga' title='Rastreio - Consulta carga'><span class='nx-n'>4.2</span> <span class='nx-lab'>Consulta carga</span></button>
+<button type='button' role='tab' data-tab='avulsas' aria-selected='false' data-nome='Entregas avulsas' title='Entregas avulsas'><span class='nx-n'>4.3</span> <span class='nx-lab'>Entregas avulsas</span></button>
 </div>
 <div class='nx-sg' role='presentation'><div class='nx-sg-h'><span class='nx-n'>5</span> Customer Service</div>
 <button type='button' role='tab' data-tab='cs' aria-selected='false' class='nx-cs-tabbtn' data-nome='Customer Service - Alertas' title='Customer Service - Alertas'><span class='nx-n'>5.1</span> <span class='nx-lab'>Alertas</span> <span class='nx-cs-count' data-draw='csTab'></span></button>
@@ -1213,6 +1214,7 @@
 <input id='nx-cli-input' class='nx-input' list='nx-clientes' autocomplete='off' placeholder='Digite o código ou o nome do cliente'>
 <datalist id='nx-clientes' data-draw='cliList' data-source='clientes'></datalist>
 </div>
+<div class='nx-av-cli' data-draw='avCli' data-source='entregas_cliente'></div>
 <p class='tc-empty' id='cli-hint'>Busque um cliente para ver suas entregas e o ciclo de cada pedido, da roteirização à finalização.</p>
 <p class='tc-empty' id='cli-nao-achado' hidden>Cliente não encontrado na base. Escolha uma opção da lista.</p>
 <div id='cli-conteudo' class='tc' hidden>
@@ -1273,6 +1275,22 @@
 </section>
 </div>
 </div>
+</section>
+<section id='avulsas' class='nx-tab tc' role='tabpanel' aria-label='Entregas avulsas' hidden>
+<p class='tc-lead'>Entregas lançadas pelo banco, fora do relatório do roteirizador (ex.: Shell Select). Consulte pelo código da loja, rota, sub-rota ou NF.</p>
+<section class='tc-sec'>
+<p class='nx-ov-tot' data-draw='avN' data-source='entregas_cliente'>—</p>
+<div class='tc-ctrl nx-ov-filtros'>
+<label>Buscar <input type='search' class='nx-input' id='av-busca' placeholder='Código da loja, rota, sub-rota, NF ou cidade' aria-label='Buscar entregas avulsas'></label>
+<div class='nx-chips' role='group' aria-label='Situação'>
+<button type='button' class='nx-chip' data-av-st=''>Todas</button>
+<button type='button' class='nx-chip' data-av-st='Em trânsito'>Em trânsito</button>
+<button type='button' class='nx-chip' data-av-st='Em transbordo'>Em transbordo</button>
+<button type='button' class='nx-chip' data-av-st='Entregue'>Entregue</button>
+</div>
+</div>
+<div data-draw='avList' data-source='entregas_cliente'></div>
+</section>
 </section>
 <section id='consulta-carga' class='nx-tab' role='tabpanel' aria-label='Rastreio - Consulta carga' hidden>
 <div class='nx-guia-bar'><button type='button' class='nx-chip nx-guia-btn' data-treino='rastreio' title='Passo a passo do rastreio e o fluxo de comunicação entre os departamentos'>📄 Guia do rastreio (PDF)</button></div>
@@ -2367,6 +2385,7 @@ el.append(q); }
 <script src='rscli.js'></script>
 <script src='rsdn.js'></script>
 <script src='expedicao.js'></script>
+<script src='avulsas.js'></script>
 <script src='ocval.js'></script>
 <script src='pdrel.js'></script>
 <link rel='stylesheet' href='usuarios.css'>
