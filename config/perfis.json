@@ -149,6 +149,78 @@
         "avulsas",
         "cs"
       ]
+    },
+    "cs_beatriz": {
+      "nome": "Customer – Beatriz",
+      "abas": [
+        "monitoramento",
+        "atrasos",
+        "veiculos-etapa",
+        "clientes-rk",
+        "consulta-cliente",
+        "consulta-carga",
+        "avulsas",
+        "cs",
+        "treinamento"
+      ],
+      "carteira": [
+        "HALIPAR",
+        "MANIADECHURRASCO",
+        "MILKYMOO",
+        "OXXO",
+        "LIVUP",
+        "GRUPOTRIGO"
+      ],
+      "carteira_nomes": [
+        "Halipar",
+        "Mania de Churrasco",
+        "Milky Moo",
+        "Oxxo",
+        "Liv Up",
+        "Grupo Trigo"
+      ]
+    },
+    "cs_pamela": {
+      "nome": "Customer – Pamela",
+      "abas": [
+        "monitoramento",
+        "atrasos",
+        "veiculos-etapa",
+        "clientes-rk",
+        "consulta-cliente",
+        "consulta-carga",
+        "avulsas",
+        "cs",
+        "treinamento"
+      ],
+      "carteira": [
+        "DRUMATTOS",
+        "BOALI",
+        "ANTARIS",
+        "SELECT",
+        "GRUPONOS",
+        "JOHNNYROCKETS"
+      ],
+      "carteira_nomes": [
+        "Drumattos",
+        "Boali",
+        "Antaris",
+        "Shell Select",
+        "Johnny Rockets"
+      ]
+    },
+    "cs_anapaula": {
+      "nome": "Customer – Ana Paula (ocorrências, cadastro e captação)",
+      "abas": [
+        "monitoramento",
+        "pendencias",
+        "atrasos",
+        "clientes-rk",
+        "consulta-cliente",
+        "consulta-carga",
+        "avulsas",
+        "treinamento"
+      ]
     }
   }
 }
