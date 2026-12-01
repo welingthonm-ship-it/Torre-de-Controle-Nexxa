@@ -1,6 +1,6 @@
 // Justificativa de todo pedido fora do OTIF (regras do arquivo TARGET, aba 2): primeiro os alertas registrados
 // no portal, depois a ocorrência validada e, por fim, as regras de horário do Performaxxi (saída do CD, 1º cliente,
-// permanência na loja anterior, inversão de sequência). Mostra os ofensores nos cards do Resumo do dia,
+// demora dos clientes anteriores, inversão de sequência). Mostra os ofensores nos cards do Resumo do dia,
 // a tabela por motivo e o Excel com as justificativas.
 (() => {
 const W = window;
@@ -26,7 +26,7 @@ const M = (m, r, a) => ({motivo: m, resp: r, area: a});
 TC.njPorAlerta = {
   transito: M('TRÂNSITO', 'NEXXA', 'Transporte'), manifestacao: M('MANIFESTAÇÕES', 'NÃO CONSIDERAR', '—'), clima: M('CONDIÇÕES CLIMÁTICAS', 'NÃO CONSIDERAR', '—'),
   recusa: M('RESPONSÁVEL RECUSOU PEDIDO', 'CLIENTE', 'Comercial'), ausente: M('RESPONSÁVEL NÃO ESTAVA NO LOCAL PARA RECEBIMENTO', 'CLIENTE', 'Comercial'),
-  loja_ant_outra: M('PROBLEMAS NO RECEBIMENTO DA LOJA ANTERIOR (OUTRA REDE)', 'NEXXA', 'Comercial'), loja_ant_mesma: M('PROBLEMAS NO RECEBIMENTO DA LOJA ANTERIOR (MESMA REDE)', 'CLIENTE', 'Comercial'),
+  loja_ant_outra: M('ATRASO CLIENTE – DEMORA NO RECEBIMENTO DOS CLIENTES ANTERIORES', 'CLIENTE', 'Comercial'), loja_ant_mesma: M('ATRASO CLIENTE – DEMORA NO RECEBIMENTO DOS CLIENTES ANTERIORES', 'CLIENTE', 'Comercial'),
   pedido_errado_cli: M('PEDIDO INSERIDO ERRONEAMENTE', 'CLIENTE', 'Comercial'), pedido_errado: M('PEDIDO INSERIDO ERRONEAMENTE', 'NEXXA', 'Comercial'),
   posto_fiscal: M('POSTO FISCAL (COMFRIO)', 'NEXXA', 'Financeiro'), posto_fiscal_cli: M('POSTO FISCAL (CLIENTE)', 'CLIENTE', 'Comercial'),
   corte: M('CORTE DE PRODUTO', 'NEXXA', 'Logistica'), captacao: M('CAPTAÇÃO', 'NEXXA', 'Comercial'),
@@ -52,21 +52,19 @@ const porHorario = (r) => {
   const P = paradas(r), sp = TC.tmin(r.saida_prevista), sr = TC.tmin(r.saida_cd);
   const tl = +r.tolerancia_min || 60, fim = fimJanela(r);
   const cheg = 'chegada ' + hh(r.chegada_real) + (fim ? ', janela até ' + fim + ' (T.L ' + TC.fmin(tl) + ')' : '');
-  if (sp !== null && sr !== null && sr - sp > TC.njSaidaTol) return Object.assign(M('ATRASO CARREGAMENTO', 'NEXXA', 'Logistica'), {fonte: 'Performaxxi', evid: 'Saída do CD às ' + hh(r.saida_cd) + ', prevista ' + hh(r.saida_prevista) + ' (+' + TC.fmin(Math.round(sr - sp)) + ') · ' + cheg});
+  // Clientes anteriores da rota que receberam na janela e demoraram (≥ 60 min no local): o atraso é do cliente.
   const sq = +r.seq_realizada, spl = +r.seq_planejada;
-  if (sq && spl && P.some((x) => +x.seq_planejada > spl && +x.seq_realizada && +x.seq_realizada < sq)) return Object.assign(M('INVERSÃO DE ROTA', 'NEXXA', 'Transporte'), {fonte: 'Performaxxi', evid: 'Planejado como ' + spl + 'º cliente, atendido como ' + sq + 'º · ' + cheg});
   if (sq > 1) {
-    const ant = P.find((x) => +x.seq_realizada === sq - 1);
-    if (ant) {
-      const perm = ant.chegada_real && ant.fim_atend ? TC.tmin(ant.fim_atend) - TC.tmin(ant.chegada_real) : (+ant.min_atendimento || 0);
-      const naJanela = ant.on_time === 'SIM' || ant.sla_janela === 'SIM';
-      if (naJanela && perm >= TC.njLojaMin) {
-        const mesma = chave(ant.grupo) && chave(ant.grupo) === chave(r.grupo);
-        return Object.assign(mesma ? M('PROBLEMAS NO RECEBIMENTO DA LOJA ANTERIOR (MESMA REDE)', 'CLIENTE', 'Comercial') : M('PROBLEMAS NO RECEBIMENTO DA LOJA ANTERIOR (OUTRA REDE)', 'NEXXA', 'Comercial'),
-          {fonte: 'Performaxxi', evid: 'Cliente anterior ' + (ant.codigo || '') + ' ' + (ant.cliente || '') + ' atendido na janela, ficou ' + TC.fmin(Math.round(perm)) + ' no local · ' + cheg});
-      }
+    const perm = (x) => (x.chegada_real && x.fim_atend ? TC.tmin(x.fim_atend) - TC.tmin(x.chegada_real) : (+x.min_atendimento || 0));
+    const demorou = P.filter((x) => +x.seq_realizada && +x.seq_realizada < sq && (x.on_time === 'SIM' || x.sla_janela === 'SIM') && perm(x) >= TC.njLojaMin).sort((a, b) => perm(b) - perm(a));
+    if (demorou.length) {
+      const d0 = demorou[0];
+      return Object.assign(M('ATRASO CLIENTE – DEMORA NO RECEBIMENTO DOS CLIENTES ANTERIORES', 'CLIENTE', 'Comercial'),
+        {fonte: 'Performaxxi', evid: (demorou.length === 1 ? 'Cliente anterior ' : demorou.length + ' clientes anteriores demoraram para receber; o maior: ') + (d0.codigo || '') + ' ' + (d0.cliente || '') + ' (' + d0.seq_realizada + 'º, atendido na janela, ' + TC.fmin(Math.round(perm(d0))) + ' no local) · ' + cheg});
     }
   }
+  if (sp !== null && sr !== null && sr - sp > TC.njSaidaTol) return Object.assign(M('ATRASO CARREGAMENTO', 'NEXXA', 'Logistica'), {fonte: 'Performaxxi', evid: 'Saída do CD às ' + hh(r.saida_cd) + ', prevista ' + hh(r.saida_prevista) + ' (+' + TC.fmin(Math.round(sr - sp)) + ') · ' + cheg});
+  if (sq && spl && P.some((x) => +x.seq_planejada > spl && +x.seq_realizada && +x.seq_realizada < sq)) return Object.assign(M('INVERSÃO DE ROTA', 'NEXXA', 'Transporte'), {fonte: 'Performaxxi', evid: 'Planejado como ' + spl + 'º cliente, atendido como ' + sq + 'º · ' + cheg});
   if (sr === null) return Object.assign(M('TRÂNSITO', 'NEXXA', 'Transporte'), {fonte: 'Performaxxi', evid: 'Sem horário de saída do CD no Performaxxi · ' + cheg});
   return Object.assign(M('TRÂNSITO', 'NEXXA', 'Transporte'), {fonte: 'Performaxxi', evid: (sq === 1 ? 'Saiu do CD no horário (' + hh(r.saida_cd) + ') e chegou atrasado no 1º cliente' : 'Saiu do CD no horário (' + hh(r.saida_cd) + ') e acumulou atraso no deslocamento até o ' + (sq || '?') + 'º cliente') + ' · ' + cheg});
 };
@@ -111,7 +109,7 @@ const nome = (m) => m.charAt(0) + m.slice(1).toLowerCase();
 TC.njCat = (j) => {
   if (!j) return 'Sem justificativa';
   if (j.fonte === 'Ocorrência' || /^OCORR/.test(j.motivo)) return 'Ocorrência';
-  if (j.resp === 'CLIENTE') return 'Cliente';
+  if (j.resp === 'CLIENTE') return /ATRASO CLIENTE|LOJA ANTERIOR/.test(j.motivo) ? 'Atraso cliente' : 'Cliente';
   if (j.resp === 'NÃO CONSIDERAR') return 'Não considerar';
   if (j.resp !== 'NEXXA') return 'Sem justificativa';
   return {Logistica: 'Atraso operacional', Transporte: 'Atraso transporte', Comercial: 'Comercial', 'T.I': 'T.I', Financeiro: 'Financeiro', ADM: 'ADM'}[j.area] || 'Sem justificativa';
@@ -154,7 +152,7 @@ dash.draw('njBox', (box) => {
   head.append(el('h3', '', 'Não OTIF justificados · ' + TC.fmt(A.n, 'int') + (A.n === 1 ? ' pedido' : ' pedidos')));
   const b = el('button', 'nx-btn', '⬇ Baixar Excel com justificativas'); b.type = 'button'; b.disabled = !A.n; b.onclick = () => TC.njExcel(b);
   head.append(b); box.append(head);
-  box.append(el('p', 'tc-sub', 'Cada pedido fora do OTIF recebe um motivo: alerta registrado no portal, ocorrência validada ou regra de horário do Performaxxi (saída do CD, chegada no 1º cliente, demora na loja anterior, inversão de sequência). Segue os filtros do Resumo do dia.'));
+  box.append(el('p', 'tc-sub', 'Cada pedido fora do OTIF recebe um motivo: alerta registrado no portal, ocorrência validada ou regra de horário do Performaxxi (saída do CD, chegada no 1º cliente, demora dos clientes anteriores (atraso cliente), inversão de sequência). Segue os filtros do Resumo do dia.'));
   if (TC.njMsg) box.append(el('p', 'nx-al-err', TC.njMsg));
   if (!A.n) { box.append(el('p', 'tc-empty', 'Nenhum pedido fora do OTIF no período.')); return; }
   const cc = TC.rsCalc ? TC.rsCalc() : null, C = cc ? TC.njComp('otif', cc.rows) : {n: 0, sim: 0, L: []};
