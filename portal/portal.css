@@ -601,3 +601,9 @@ td.nx-pop-atr{color:#B42318;font-weight:700}
 .nx-nj-area{padding:4px 10px;border-radius:999px;background:rgba(31,138,76,.1);font-size:13px}
 .nx-pop-ev{min-width:280px;font-size:12px}
 .nx-pop-mot{font-weight:600;white-space:nowrap}
+.nx-of-l{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.nx-of-l li{font-size:13px;line-height:1.35;display:grid;grid-template-columns:52px 1fr;gap:4px}
+.nx-of-l li.nx-of-t{display:block;margin-top:4px;color:var(--tc-muted,#666);font-size:12px}
+.nx-of-l li b{display:inline-block;min-width:48px;font-variant-numeric:tabular-nums;color:#b42318}
+.nx-of-l li.nx-of-ok b{color:#1f7a44}
+.nx-nj-ok{background:rgba(31,122,68,.16)}

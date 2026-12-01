@@ -102,19 +102,47 @@ TC.njJust = (r) => {
 // motivos de um conjunto de pedidos (os do card ou do resumo)
 TC.njAgrupa = (rows) => {
   const m = new Map(); let n = 0;
-  rows.forEach((r) => { const j = TC.njJust(r); if (!j) return; n++; const k = j.motivo + '|' + j.resp; if (!m.has(k)) m.set(k, {motivo: j.motivo, resp: j.resp, area: j.area, n: 0}); m.get(k).n++; });
+  rows.forEach((r) => { const j = TC.njJust(r); if (!j) return; n++; const cat = TC.njCat(j), k = j.motivo + '|' + j.resp + '|' + cat; if (!m.has(k)) m.set(k, {motivo: j.motivo, resp: j.resp, area: j.area, cat, n: 0}); m.get(k).n++; });
   return {n, L: Array.from(m.values()).sort((a, b) => b.n - a.n)};
 };
 const nome = (m) => m.charAt(0) + m.slice(1).toLowerCase();
 // ofensores no card (SLA, On Time, OTIF)
+// categoria da anomalia (para compor o nível de serviço: atingido + anomalias = 100%)
+TC.njCat = (j) => {
+  if (!j) return 'Sem justificativa';
+  if (j.fonte === 'Ocorrência' || /^OCORR/.test(j.motivo)) return 'Ocorrência';
+  if (j.resp === 'CLIENTE') return 'Cliente';
+  if (j.resp === 'NÃO CONSIDERAR') return 'Não considerar';
+  if (j.resp !== 'NEXXA') return 'Sem justificativa';
+  return {Logistica: 'Atraso operacional', Transporte: 'Atraso transporte', Comercial: 'Comercial', 'T.I': 'T.I', Financeiro: 'Financeiro', ADM: 'ADM'}[j.area] || 'Sem justificativa';
+};
+const CAMPO = {sla: 'sla_janela', ontime: 'on_time', otif: 'otif'};
+const NOME = {sla: 'SLA janela', ontime: 'On Time', otif: 'OTIF'};
+// composição do indicador sobre as entregas avaliadas
+TC.njComp = (k, rowsBase) => {
+  const f = CAMPO[k], aval = rowsBase.filter((r) => r[f] === 'SIM' || r[f] === 'NÃO');
+  const sim = aval.filter((r) => r[f] === 'SIM').length, cats = new Map(), mot = new Map();
+  aval.filter((r) => r[f] === 'NÃO').forEach((r) => {
+    const j = TC.njJust(r.otif === 'NÃO' ? r : Object.assign({}, r, {otif: 'NÃO'})), c = TC.njCat(j);
+    cats.set(c, (cats.get(c) || 0) + 1);
+    if (!mot.has(c)) mot.set(c, new Map()); const m = mot.get(c), nm = j ? j.motivo : '—'; m.set(nm, (m.get(nm) || 0) + 1);
+  });
+  return {n: aval.length, sim, L: Array.from(cats.entries()).map(([c, n]) => ({c, n, mot: Array.from(mot.get(c).entries()).sort((a, b) => b[1] - a[1])})).sort((a, b) => b.n - a.n)};
+};
+const pc = (n, d) => (d ? (n / d * 100).toFixed(1).replace('.', ',') + '%' : '—');
 dash.draw('rsOf', (e) => {
-  const c = TC.rsCalc ? TC.rsCalc() : null, T = TC.rsPopTipos && TC.rsPopTipos[e.dataset.k];
-  e.replaceChildren(); if (!c || !T) return;
-  const rows = c.rows.filter(T.f).map((r) => (r.otif === 'NÃO' ? r : Object.assign({}, r, {otif: 'NÃO'})));
-  const A = TC.njAgrupa(rows); if (!A.n) return;
-  e.append(el('b', '', 'Ofensores: '));
-  A.L.slice(0, 3).forEach((o, i) => { if (i) e.append(' · '); e.append(nome(o.motivo) + ' ' + Math.round(o.n / A.n * 100) + '%'); });
-  e.title = A.L.map((o) => nome(o.motivo) + ' (' + o.resp + (o.area !== '—' ? ' · ' + o.area : '') + '): ' + o.n).join('\n');
+  const c = TC.rsCalc ? TC.rsCalc() : null, k = e.dataset.k;
+  e.replaceChildren(); if (!c || !CAMPO[k]) return;
+  const C = TC.njComp(k, c.rows); if (!C.n) return;
+  const ul = el('ul', 'nx-of-l');
+  const li0 = el('li', 'nx-of-ok'); li0.append(el('b', '', pc(C.sim, C.n)), el('span', '', 'atingido')); ul.append(li0);
+  if (C.L.length) ul.append(el('li', 'nx-of-t', 'Não atendido devido a:'));
+  C.L.forEach((o) => {
+    const li = el('li'); li.append(el('b', '', pc(o.n, C.n)), el('span', '', o.c.toLowerCase()));
+    li.title = o.c + ': ' + o.n + ' de ' + C.n + ' entregas\n' + o.mot.map(([m, n]) => '  ' + nome(m) + ': ' + n).join('\n');
+    ul.append(li);
+  });
+  e.append(ul);
 });
 // tabela por motivo + Excel
 TC.njLinhas = () => { const c = TC.rsCalc ? TC.rsCalc() : null; return c ? c.rows.filter((r) => r.otif === 'NÃO') : []; };
@@ -129,23 +157,29 @@ dash.draw('njBox', (box) => {
   box.append(el('p', 'tc-sub', 'Cada pedido fora do OTIF recebe um motivo: alerta registrado no portal, ocorrência validada ou regra de horário do Performaxxi (saída do CD, chegada no 1º cliente, demora na loja anterior, inversão de sequência). Segue os filtros do Resumo do dia.'));
   if (TC.njMsg) box.append(el('p', 'nx-al-err', TC.njMsg));
   if (!A.n) { box.append(el('p', 'tc-empty', 'Nenhum pedido fora do OTIF no período.')); return; }
-  const ar = new Map(); A.L.forEach((o) => { const k = o.resp === 'NEXXA' ? 'Nexxa – ' + o.area : o.resp === 'CLIENTE' ? 'Cliente' : o.resp === 'NÃO CONSIDERAR' ? 'Não considerar' : 'A definir'; ar.set(k, (ar.get(k) || 0) + o.n); });
-  const chips = el('div', 'nx-nj-areas'); Array.from(ar.entries()).sort((a, c) => c[1] - a[1]).forEach(([k, n]) => { const s = el('span', 'nx-nj-area'); s.append(el('b', '', k), ' ' + n + ' (' + Math.round(n / A.n * 100) + '%)'); chips.append(s); });
+  const cc = TC.rsCalc ? TC.rsCalc() : null, C = cc ? TC.njComp('otif', cc.rows) : {n: 0, sim: 0, L: []};
+  const chips = el('div', 'nx-nj-areas');
+  { const s0 = el('span', 'nx-nj-area nx-nj-ok'); s0.append(el('b', '', pc(C.sim, C.n)), ' OTIF atingido'); chips.append(s0); }
+  C.L.forEach((o) => { const s1 = el('span', 'nx-nj-area'); s1.append(el('b', '', pc(o.n, C.n)), ' ' + o.c.toLowerCase()); chips.append(s1); });
   box.append(chips);
   const w = el('div', 'tc-tablewrap'), t = el('table', 'tc-table'), hr = el('tr');
-  ['Motivo', 'Responsável', 'Área Nexxa', 'Pedidos', '% do não OTIF'].forEach((h) => hr.append(el('th', '', h)));
+  ['Motivo', 'Categoria', 'Responsável', 'Área Nexxa', 'Pedidos', '% das entregas', '% do não OTIF'].forEach((h) => hr.append(el('th', '', h)));
   const th = el('thead'); th.append(hr); const tb = el('tbody');
-  A.L.forEach((o) => { const tr = el('tr'); [nome(o.motivo), o.resp, o.area, TC.fmt(o.n, 'int'), (o.n / A.n * 100).toFixed(1).replace('.', ',') + '%'].forEach((v, i) => tr.append(el('td', i >= 3 ? 'n' : '', v))); tb.append(tr); });
+  A.L.forEach((o) => { const tr = el('tr'); [nome(o.motivo), o.cat, o.resp, o.area, TC.fmt(o.n, 'int'), pc(o.n, C.n), pc(o.n, A.n)].forEach((v, i) => tr.append(el('td', i >= 4 ? 'n' : '', v))); tb.append(tr); });
   t.append(th, tb); w.append(t); box.append(w);
 });
 TC.njPlanilha = (rows) => {
   const L = rows.map((r) => ({r, j: TC.njJust(r)})).filter((x) => x.j);
   const A = TC.njAgrupa(rows);
-  const res = [[{v: 'Motivo', s: 'h'}, {v: 'Responsável', s: 'h'}, {v: 'Área Nexxa', s: 'h'}, {v: 'Pedidos', s: 'h'}, {v: '% do não OTIF', s: 'h'}]]
-    .concat(A.L.map((o) => [o.motivo, o.resp, o.area, {v: o.n, s: 'n'}, {v: A.n ? o.n / A.n : 0, s: 'p'}]));
-  const det = [['Data', 'Rota', 'Transportadora', 'Motorista', 'Placa', 'Cód. cliente', 'Cliente', 'Rede', 'Cidade/UF', 'Seq. plan.', 'Seq. real.', 'Janela', 'T.L', 'Saída prevista', 'Saída do CD', 'Chegada prevista', 'Chegada real', 'SLA janela', 'On Time', 'OTIF', 'Ocorrência', 'Indicador', 'Motivo', 'Responsável', 'Área Nexxa', 'Fonte', 'Justificativa'].map((h) => ({v: h, s: 'h'}))]
-    .concat(L.map(({r, j}) => [TC.fdt(r.data), r.rota, r.transportadora || '', r.motorista || '', r.placa || '', r.codigo || '', r.cliente || '', r.grupo || '', (r.cidade || '') + (r.uf ? '/' + r.uf : ''), {v: +r.seq_planejada || 0, s: 'n'}, {v: +r.seq_realizada || 0, s: 'n'}, r.janela || '', r.tolerancia_min ? TC.fmin(+r.tolerancia_min) : '', r.saida_prevista || '', r.saida_cd || '', r.chegada_prevista || '', r.chegada_real || '', r.sla_janela || '', r.on_time || '', r.otif || '', r.ocorrencia || '', j.indicador, j.motivo, j.resp, j.area, j.fonte, j.evid]));
-  return TC.xlsx([{name: 'Resumo por motivo', rows: res, widths: [52, 18, 14, 10, 14]}, {name: 'Pedidos não OTIF', rows: det, widths: [11, 12, 22, 22, 10, 12, 34, 16, 20, 8, 8, 13, 7, 16, 16, 16, 16, 9, 9, 7, 14, 22, 44, 14, 12, 12, 80]}]);
+  const cc = TC.rsCalc ? TC.rsCalc() : null, base = cc ? cc.rows : rows;
+  const comp = [[{v: 'Indicador', s: 'h'}, {v: 'Composição', s: 'h'}, {v: 'Entregas', s: 'h'}, {v: '% das entregas avaliadas', s: 'h'}]];
+  ['sla', 'ontime', 'otif'].forEach((k) => { const C = TC.njComp(k, base); comp.push([NOME[k], 'Atingido', {v: C.sim, s: 'n'}, {v: C.n ? C.sim / C.n : 0, s: 'p'}]); C.L.forEach((o) => comp.push([NOME[k], 'Não atendido – ' + o.c.toLowerCase(), {v: o.n, s: 'n'}, {v: C.n ? o.n / C.n : 0, s: 'p'}])); comp.push(['', '', '', '']); });
+  const nOtif = base.filter((r) => r.otif === 'SIM' || r.otif === 'NÃO').length;
+  const res = [[{v: 'Motivo', s: 'h'}, {v: 'Categoria', s: 'h'}, {v: 'Responsável', s: 'h'}, {v: 'Área Nexxa', s: 'h'}, {v: 'Pedidos', s: 'h'}, {v: '% das entregas (OTIF)', s: 'h'}, {v: '% do não OTIF', s: 'h'}]]
+    .concat(A.L.map((o) => [o.motivo, o.cat, o.resp, o.area, {v: o.n, s: 'n'}, {v: nOtif ? o.n / nOtif : 0, s: 'p'}, {v: A.n ? o.n / A.n : 0, s: 'p'}]));
+  const det = [['Data', 'Rota', 'Transportadora', 'Motorista', 'Placa', 'Cód. cliente', 'Cliente', 'Rede', 'Cidade/UF', 'Seq. plan.', 'Seq. real.', 'Janela', 'T.L', 'Saída prevista', 'Saída do CD', 'Chegada prevista', 'Chegada real', 'SLA janela', 'On Time', 'OTIF', 'Ocorrência', 'Indicador', 'Categoria', 'Motivo', 'Responsável', 'Área Nexxa', 'Fonte', 'Justificativa'].map((h) => ({v: h, s: 'h'}))]
+    .concat(L.map(({r, j}) => [TC.fdt(r.data), r.rota, r.transportadora || '', r.motorista || '', r.placa || '', r.codigo || '', r.cliente || '', r.grupo || '', (r.cidade || '') + (r.uf ? '/' + r.uf : ''), {v: +r.seq_planejada || 0, s: 'n'}, {v: +r.seq_realizada || 0, s: 'n'}, r.janela || '', r.tolerancia_min ? TC.fmin(+r.tolerancia_min) : '', r.saida_prevista || '', r.saida_cd || '', r.chegada_prevista || '', r.chegada_real || '', r.sla_janela || '', r.on_time || '', r.otif || '', r.ocorrencia || '', j.indicador, TC.njCat(j), j.motivo, j.resp, j.area, j.fonte, j.evid]));
+  return TC.xlsx([{name: 'Nível de serviço', rows: comp, widths: [14, 40, 12, 22]}, {name: 'Resumo por motivo', rows: res, widths: [52, 20, 18, 14, 10, 18, 14]}, {name: 'Pedidos não OTIF', rows: det, widths: [11, 12, 22, 22, 10, 12, 34, 16, 20, 8, 8, 13, 7, 16, 16, 16, 16, 9, 9, 7, 14, 22, 20, 44, 14, 12, 12, 80]}]);
 };
 TC.njExcel = async (b, rows, nomeArq) => {
   if (b) b.disabled = true; TC.njMsg = W.__nxNjMsg = '';
