@@ -87,6 +87,30 @@
 <option value='normalizado'>Situação normalizada – seguindo viagem dentro do programado</option>
 <option value='baixa_manual'>Baixa manual – entregue (falha no app do motorista)</option>
 <option value='outro'>Outra divergência</option>
+<optgroup label='Justificativa de atraso (regras do TARGET)'>
+<option value='transito'>Trânsito – atraso no deslocamento</option>
+<option value='manifestacao'>Manifestação – via bloqueada (não conta atraso)</option>
+<option value='clima'>Condições climáticas (não conta atraso)</option>
+<option value='atraso_carreg'>Atraso operacional no carregamento</option>
+<option value='atraso_separacao'>Atraso na separação</option>
+<option value='armazem'>Problema no armazém (logística)</option>
+<option value='programacao'>Atraso na programação</option>
+<option value='inversao_rota'>Inversão de rota</option>
+<option value='loja_ant_outra'>Demora na loja anterior – outra rede</option>
+<option value='loja_ant_mesma'>Demora na loja anterior – mesma rede</option>
+<option value='posto_fiscal'>Parado em posto fiscal – Nexxa (Comfrio)</option>
+<option value='posto_fiscal_cli'>Parado em posto fiscal – cliente</option>
+<option value='faturamento'>Problema com faturamento – Nexxa</option>
+<option value='faturamento_cli'>Problema com faturamento – cliente</option>
+<option value='conexao'>Problema de conexão (T.I)</option>
+<option value='interface'>Problema de interface (T.I)</option>
+<option value='recusa'>Responsável recusou o pedido</option>
+<option value='ausente'>Responsável não estava no local</option>
+<option value='pedido_errado_cli'>Pedido inserido erroneamente – cliente</option>
+<option value='pedido_errado'>Pedido inserido erroneamente – Nexxa</option>
+<option value='corte'>Corte de produto</option>
+<option value='captacao'>Falha na captação</option>
+</optgroup>
 </select></label>
 <fieldset class='nx-al-escopo' id='al-escopo'><legend>Aplicar a</legend>
 <label><input type='radio' name='al-escopo' value='rota' checked> Toda a rota</label>
@@ -192,24 +216,28 @@
 <div class='nx-veic-head'><h2>Entregas realizadas por prazo</h2><span class='tc-sub'>Dias entre a data da carga e a chegada no cliente, nas entregas concluídas do filtro.</span></div>
 <div class='nx-dn-grid' data-draw='rsDn' data-source='entregas_cliente'></div>
 </section>
+<section class='tc-card nx-nj' data-draw='njBox' data-source='entregas_cliente' aria-label='Não OTIF justificados'></section>
 <section id='niveis-servico' class='nx-sla-grid' aria-label='Nível de serviço do dia'>
 <div class='nx-scard' id='card-sla'>
 <div class='nx-shead'><svg class='nx-ico-s' viewBox='0 0 24 24' aria-hidden='true'><rect x='3' y='5' width='18' height='16' rx='2' fill='none' stroke='currentColor' stroke-width='2'/><path d='M3 10h18M8 3v4M16 3v4' stroke='currentColor' stroke-width='2' stroke-linecap='round'/></svg><h3>SLA janela de atendimento</h3></div>
 <div class='tc-big' data-draw='rs' data-source='entregas_cliente' data-field='sla_janela_pct' data-fmt='pct'>—</div>
 <i class='nx-meter' data-draw='rsMeter' data-source='entregas_cliente' data-field='sla_janela_pct'></i>
 <div class='tc-sub'><span data-draw='rs' data-source='entregas_cliente' data-field='d_sla_janela' data-fmt='pp' data-good='up'>—</span> vs período anterior</div>
+<div class='nx-of' data-draw='rsOf' data-k='sla' data-source='entregas_cliente'></div>
 </div>
 <div class='nx-scard' id='card-ontime'>
 <div class='nx-shead'><svg class='nx-ico-s' viewBox='0 0 24 24' aria-hidden='true'><circle cx='12' cy='13' r='8' fill='none' stroke='currentColor' stroke-width='2'/><path d='M12 9v4l3 2M9 3h6' stroke='currentColor' stroke-width='2' stroke-linecap='round'/></svg><h3>On Time</h3></div>
 <div class='tc-big' data-draw='rs' data-source='entregas_cliente' data-field='on_time_pct' data-fmt='pct'>—</div>
 <i class='nx-meter' data-draw='rsMeter' data-source='entregas_cliente' data-field='on_time_pct'></i>
 <div class='tc-sub'><span data-draw='rs' data-source='entregas_cliente' data-field='d_on_time' data-fmt='pp' data-good='up'>—</span> vs período anterior</div>
+<div class='nx-of' data-draw='rsOf' data-k='ontime' data-source='entregas_cliente'></div>
 </div>
 <div class='nx-scard' id='card-otif'>
 <div class='nx-shead'><svg class='nx-ico-s' viewBox='0 0 24 24' aria-hidden='true'><circle cx='12' cy='12' r='9' fill='none' stroke='currentColor' stroke-width='2'/><circle cx='12' cy='12' r='5' fill='none' stroke='currentColor' stroke-width='2'/><circle cx='12' cy='12' r='1.6' fill='currentColor'/></svg><h3>OTIF</h3></div>
 <div class='tc-big' data-draw='rs' data-source='entregas_cliente' data-field='otif_pct' data-fmt='pct'>—</div>
 <i class='nx-meter' data-draw='rsMeter' data-source='entregas_cliente' data-field='otif_pct'></i>
 <div class='tc-sub'><span data-draw='rs' data-source='entregas_cliente' data-field='d_otif' data-fmt='pp' data-good='up'>—</span> vs período anterior</div>
+<div class='nx-of' data-draw='rsOf' data-k='otif' data-source='entregas_cliente'></div>
 </div>
 <div class='nx-scard nx-scard-warn' id='card-ocorrencias'>
 <div class='nx-shead'><svg class='nx-ico-s' viewBox='0 0 24 24' aria-hidden='true'><path d='M12 3l10 18H2z' fill='none' stroke='currentColor' stroke-width='2' stroke-linejoin='round'/><path d='M12 10v5' stroke='currentColor' stroke-width='2' stroke-linecap='round'/><circle cx='12' cy='18' r='1.2' fill='currentColor'/></svg><h3>Ocorrências</h3></div>
@@ -224,7 +252,7 @@
 <dl>
 <dt>Concluída</dt><dd>Parada com “Entrega Efetuada” = SIM no relatório analítico de rotas.</dd>
 <dt>Pendente</dt><dd>Parada com “Entrega Efetuada” = NÃO; separada pelo status da rota (em execução, stand-by ou baldeio).</dd>
-<dt>SLA janela</dt><dd>Entrega na janela quando a chegada no cliente acontece antes da janela de atendimento (antecipada) ou até 1 hora depois do fim da janela, no dia previsto da entrega. Conta sobre as entregas avaliadas (“-” fica fora). O SIM/NÃO original do roteirizador continua guardado nos dados.</dd>
+<dt>SLA janela</dt><dd>Entrega na janela quando a chegada no cliente acontece antes da janela de atendimento (antecipada) ou até o fim da janela + tolerância T.L do cliente (padrão 1 h), no dia previsto da entrega. Conta sobre as entregas avaliadas (“-” fica fora). O SIM/NÃO original do roteirizador continua guardado nos dados.</dd>
 <dt>On Time</dt><dd>Entregas com chegada no cliente até o horário final da janela, sem tolerância (antecipada também conta), no dia previsto, sobre as entregas realizadas avaliadas. O SIM/NÃO original do roteirizador continua guardado nos dados.</dd>
 <dt>OTIF</dt><dd>Entregas realizadas no prazo (On Time pela regra do portal) e sem ocorrência (Falta, Avaria, Qualidade, Devolução), sobre as entregas realizadas avaliadas. O SIM/NÃO original do roteirizador continua guardado nos dados.</dd>
 <dt>Ocorrências</dt><dd>Paradas com ocorrência registrada (Falta, Devolução Total, Avaria, Qualidade).</dd>
@@ -477,7 +505,7 @@
 </section>
 <section class='tc-sec'>
 <h2>Cumprimento do prazo por data de rota</h2>
-<p class='tc-note'>Últimos 14 dias de rota. “No prazo” segue a regra do SLA de janela: chegada até 1 h depois do fim da janela no dia previsto, antecipadas contam como no prazo.</p>
+<p class='tc-note'>Últimos 14 dias de rota. “No prazo” segue a regra do SLA de janela: chegada até o fim da janela + tolerância T.L do cliente no dia previsto, antecipadas contam como no prazo.</p>
 <div class='nx-dn-leg' aria-hidden='true'><span><i style='background:#98A2B3'></i>D+0</span><span><i style='background:#5B8DEF'></i>D+1</span><span><i style='background:#9B6BF2'></i>D+2</span><span><i style='background:#4C3A9E'></i>D+3 ou mais</span></div>
 <div class='tc-tablewrap tc-scroll'>
 <table class='tc-table' data-source='entregas_cliente'>
@@ -801,7 +829,7 @@
 <dl>
 <dt>Período</dt><dd>Pela data da rota. As datas De e Até entram no período.</dd>
 <dt>Viagens</dt><dd>Rotas distintas por dia.</dd>
-<dt>SLA janela</dt><dd>Entregas antecipadas ou até 1 hora depois do fim da janela, no dia previsto, sobre as avaliadas (“-” fica fora).</dd>
+<dt>SLA janela</dt><dd>Entregas antecipadas ou até o fim da janela + tolerância T.L do cliente (padrão 1 h), no dia previsto, sobre as avaliadas (“-” fica fora).</dd>
 <dt>On Time</dt><dd>Entregas com chegada no cliente até o horário final da janela, sem tolerância (antecipada também conta), no dia previsto, sobre as entregas realizadas avaliadas. O SIM/NÃO original do roteirizador continua guardado nos dados.</dd>
 <dt>OTIF</dt><dd>Entregas realizadas no prazo (On Time pela regra do portal) e sem ocorrência (Falta, Avaria, Qualidade, Devolução), sobre as entregas realizadas avaliadas. O SIM/NÃO original do roteirizador continua guardado nos dados.</dd>
 <dt>Aderência ao app</dt><dd>Percentual das entregas realizadas cuja baixa foi feita no app do motorista a até 500 m do cliente (distância registrada pelo GPS do app na baixa). Baixa longe do cliente ou sem GPS conta como não aderente.</dd>
@@ -887,7 +915,7 @@
 <dl>
 <dt>Período</dt><dd>Entregas das rotas do mês escolhido (data da carga).</dd>
 <dt>Uso do app</dt><dd>Entregas baixadas pelo app sobre as entregas avaliadas. Nas regras dá para trocar para a aderência dos rankings, que só conta a baixa feita dentro do raio de 500 m do cliente.</dd>
-<dt>Sem atraso</dt><dd>Regra do SLA de janela: chegada até 1 h depois do fim da janela; antecipadas contam como sem atraso.</dd>
+<dt>Sem atraso</dt><dd>Regra do SLA de janela: chegada até o fim da janela + tolerância T.L do cliente; antecipadas contam como sem atraso.</dd>
 <dt>Ocorrências</dt><dd>Entregas com ocorrência dos tipos marcados como culpa do transportador, sobre o total de entregas.</dd>
 <dt>Frota</dt><dd>Produtividade = cargas (rotas) do motorista no mês. Meta pelo perfil do veículo, lido no nome da rota (3ª e 4ª letras, ex.: SPTR424 = TR): SR 8, TR 8, demais 26 cargas. Cada carga de sábado vale 2 e cada carga de domingo ou feriado vale 3. A meta é proporcional aos dias úteis (segunda a sábado, sem feriados): dias abonados (folga dada pela gerência, oficina, coleta, outros serviços) saem da conta, e no mês em andamento a meta vai até o último dia do relatório. Vale o peso da produtividade (padrão 50%); o restante é nível de serviço (25% sem atraso e 25% ocorrências no padrão).</dd>
 <dt>Bônus zero ocorrência</dt><dd>Só na frota: quem tem zero ocorrência ganha o peso do indicador de ocorrências com +30% (25% vira 32,5%).</dd>
@@ -1018,7 +1046,7 @@
 <dt>Período</dt><dd>Pela data da rota. As datas De e Até entram no período.</dd>
 <dt>Motorista</dt><dd>Nome do motorista como está no relatório. Muitos estão cadastrados só com o primeiro nome, então o mesmo nome em transportadoras diferentes aparece em linhas separadas. Rotas sem motorista aparecem como “Não informado”.</dd>
 <dt>Viagens</dt><dd>Rotas distintas por dia.</dd>
-<dt>SLA janela</dt><dd>Entregas antecipadas ou até 1 hora depois do fim da janela, no dia previsto, sobre as avaliadas (“-” fica fora).</dd>
+<dt>SLA janela</dt><dd>Entregas antecipadas ou até o fim da janela + tolerância T.L do cliente (padrão 1 h), no dia previsto, sobre as avaliadas (“-” fica fora).</dd>
 <dt>On Time</dt><dd>Entregas com chegada no cliente até o horário final da janela, sem tolerância (antecipada também conta), no dia previsto, sobre as entregas realizadas avaliadas. O SIM/NÃO original do roteirizador continua guardado nos dados.</dd>
 <dt>OTIF</dt><dd>Entregas realizadas no prazo (On Time pela regra do portal) e sem ocorrência (Falta, Avaria, Qualidade, Devolução), sobre as entregas realizadas avaliadas. O SIM/NÃO original do roteirizador continua guardado nos dados.</dd>
 <dt>Aderência ao app</dt><dd>Percentual das entregas realizadas cuja baixa foi feita no app do motorista a até 500 m do cliente (distância registrada pelo GPS do app na baixa). Baixa longe do cliente ou sem GPS conta como não aderente.</dd>
@@ -2618,6 +2646,7 @@ t.append(th, tb); wrap.append(t); card.append(wrap); box.append(card);
 });
 </script>
 <script src='cscart.js'></script>
+<script src='otifjust.js'></script>
 <script src='brasil.js'></script>
 <script>
 (() => {

@@ -16,6 +16,13 @@ window.NXU = (function () {
     return m;
   }
 
+  // Tolerância T.L por cliente (rede + UF) para o SLA janela.
+  async function tolerancias() {
+    var db = await use('db'); if (!db) return null;
+    var d = await db.doc('config/tolerancias').get();
+    return d.exists ? d.data() : null;
+  }
+
   function waitData(ids, ms) {
     return new Promise(function (ok, fail) {
       var t0 = Date.now();
@@ -35,9 +42,10 @@ window.NXU = (function () {
     U.set({ st: 'reading', file: file, res: null, err: '', done: null });
     file.arrayBuffer().then(function (buf) { return window.nxXls.read(buf); }).then(function (grid) {
       U.grid = grid;
-      return Promise.all([waitData(IDS.slice(0, 5), 60000), alertas().catch(function () { return {}; })]).then(function (both) {
+      return Promise.all([waitData(IDS.slice(0, 5), 60000), alertas().catch(function () { return {}; }), tolerancias().catch(function () { return null; })]).then(function (both) {
         var d = both[0];
         var old = { resumo_dia: d[0], rotas_dia: d[1], ocorrencias_dia: d[2], pendentes: d[3] };
+        window.nxTransform.setTol(both[2]);
         var res = window.nxTransform.build(grid, d[4], old, both[1]);
         var antes = {}; d[0].forEach(function (r) { antes[r.data] = r; });
         var depois = {}; res.tables.resumo_dia.forEach(function (r) { depois[r.data] = r; });

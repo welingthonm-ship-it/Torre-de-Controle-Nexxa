@@ -39,7 +39,7 @@ const chegou = (r) => { const bx = TC.bxDe ? TC.bxDe(r) : null; return r.chegada
 // min depois do fim da janela no dia da chegada
 const depoisFim = (r) => { const fim = String(r.janela || '').split('–')[1], c = chegou(r); if (!/^\d\d:\d\d$/.test(fim || '') || !c) return null; const a = TC.tmin(c), b = TC.tmin(c.slice(0, 10) + ' ' + fim); return a !== null && b !== null ? a - b : null; };
 TC.rsPopTipos = {
-  sla: {t: 'Fora do SLA janela', d: 'Entregas com SLA janela NÃO (chegaram mais de 1 h depois do fim da janela).', f: (r) => r.sla_janela === 'NÃO'},
+  sla: {t: 'Fora do SLA janela', d: 'Entregas com SLA janela NÃO (chegaram depois do fim da janela + tolerância T.L do cliente).', f: (r) => r.sla_janela === 'NÃO'},
   ontime: {t: 'Fora do On Time', d: 'Entregas realizadas depois do horário final da janela.', f: (r) => r.on_time === 'NÃO'},
   otif: {t: 'Fora do OTIF', d: 'Entregas fora do prazo ou com ocorrência.', f: (r) => r.otif === 'NÃO'},
   d0: {t: 'Entregues em D+0', d: 'Chegaram no mesmo dia da carga.', f: (r) => TC.isEnt(r) && chegou(r) && dias(r.data, chegou(r).slice(0, 10)) <= 0},
@@ -57,6 +57,7 @@ dash.draw('rsPopBox', (box) => {
   const rotas = new Set(L.map((r) => r.data + '|' + r.rota));
   const head = el('div', 'nx-pop-head');
   head.append(el('h3', '', T.t + ' · ' + TC.fmt(L.length, 'int') + (L.length === 1 ? ' pedido' : ' pedidos') + ' em ' + TC.fmt(rotas.size, 'int') + (rotas.size === 1 ? ' rota' : ' rotas')));
+  if (TC.njExcel && ['sla', 'ontime', 'otif'].includes(P.k)) { const xl = el('button', 'nx-btn', '⬇ Excel com justificativas'); xl.type = 'button'; xl.onclick = () => TC.njExcel(xl, L.map((r) => (r.otif === 'NÃO' ? r : Object.assign({}, r, {otif: 'NÃO'}))), 'nao-' + P.k + '-justificativas'); head.append(xl); }
   const x = el('button', 'nx-btn nx-btn-sec', 'Fechar'); x.type = 'button'; x.onclick = fecha; head.append(x);
   box.append(head, el('p', 'tc-sub', T.d + ' Segue os filtros do Resumo do dia.'));
   // por rota
@@ -66,17 +67,19 @@ dash.draw('rsPopBox', (box) => {
   const bs = el('input', 'nx-input nx-pop-busca'); bs.type = 'search'; bs.placeholder = 'Filtrar por rota, cliente, motorista ou transportadora'; bs.value = P.q;
   box.append(bs);
   const wrap = el('div', 'tc-tablewrap nx-pop-tab'), tb = el('table', 'tc-table'), th = el('tr');
-  ['Data', 'Rota', 'Transportadora', 'Motorista', 'Cliente', 'Janela', 'Chegada', 'Após fim da janela', 'Ocorrência'].forEach((h) => th.append(el('th', '', h)));
+  const just = TC.njJust && ['sla', 'ontime', 'otif'].includes(P.k);
+  ['Data', 'Rota', 'Transportadora', 'Motorista', 'Cliente', 'Janela', 'Chegada', 'Após fim da janela', 'Ocorrência'].concat(just ? ['Motivo', 'Responsável · área', 'Justificativa'] : []).forEach((h) => th.append(el('th', '', h)));
   const thead = el('thead'); thead.append(th); const tbody = el('tbody'); tb.append(thead, tbody); wrap.append(tb); box.append(wrap);
   const pinta = () => {
     const q = P.q.trim().toLowerCase(), V = L.filter((r) => !q || [r.rota, r.cliente, r.codigo, r.motorista, r.transportadora].join(' ').toLowerCase().includes(q));
     tbody.replaceChildren(...V.slice(0, 500).map((r) => {
       const tr = el('tr'), dm = depoisFim(r);
       [TC.fdt(r.data).slice(0, 5), r.rota, r.transportadora || '—', r.motorista || '—', (r.codigo ? r.codigo + ' · ' : '') + (r.cliente || ''), r.janela || '—', hm(chegou(r)), dm === null ? '—' : dm > 0 ? '+' + TC.fmin(dm) : 'no prazo', r.ocorrencia || '—'].forEach((v, i) => tr.append(el('td', i === 7 && dm > 0 ? 'nx-pop-atr' : '', v)));
+      if (just) { const j = TC.njJust(r.otif === 'NÃO' ? r : Object.assign({}, r, {otif: 'NÃO'})); tr.append(el('td', 'nx-pop-mot', j ? j.motivo : '—'), el('td', '', j ? j.resp + (j.area && j.area !== '—' ? ' · ' + j.area : '') : '—'), el('td', 'nx-pop-ev', j ? j.fonte + ': ' + j.evid : '—')); }
       return tr;
     }));
-    if (V.length > 500) { const tr = el('tr'), td = el('td', 'tc-empty', 'Mostrando 500 de ' + V.length + '. Use o filtro acima.'); td.colSpan = 9; tr.append(td); tbody.append(tr); }
-    if (!V.length) { const tr = el('tr'), td = el('td', 'tc-empty', 'Nenhum pedido.'); td.colSpan = 9; tr.append(td); tbody.append(tr); }
+    if (V.length > 500) { const tr = el('tr'), td = el('td', 'tc-empty', 'Mostrando 500 de ' + V.length + '. Use o filtro acima.'); td.colSpan = just ? 12 : 9; tr.append(td); tbody.append(tr); }
+    if (!V.length) { const tr = el('tr'), td = el('td', 'tc-empty', 'Nenhum pedido.'); td.colSpan = just ? 12 : 9; tr.append(td); tbody.append(tr); }
   };
   bs.oninput = () => { P.q = bs.value; P.foco = true; dash.draw('rsPopBox'); };
   pinta();

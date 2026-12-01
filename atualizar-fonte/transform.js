@@ -24,6 +24,19 @@ window.nxTransform = (function () {
   function rate(rows, col) { var y = 0, n = 0; rows.forEach(function (r) { if (r[col] === 'SIM') y++; else if (r[col] === 'NÃO') n++; }); return pct(y, y + n); }
 
   var TOLERANCIA_MIN = 60;
+  // Tolerância T.L por cliente (rede + UF), cadastrada pelo arquivo TARGET em config/tolerancias.
+  // Sem cadastro, vale a tolerância padrão de 60 min.
+  var TOL = null;
+  function chaveRede(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function tolDe(grupo, uf) {
+    if (!TOL) return TOLERANCIA_MIN;
+    var k = chaveRede(grupo), u = chaveRede(uf), cs = [k, k.replace(/^GRUPO/, '')];
+    for (var i = 0; i < cs.length; i++) { var c = cs[i]; if (!c) continue; if (TOL.itens && TOL.itens[u + c] != null) return +TOL.itens[u + c]; }
+    for (var j = 0; j < cs.length; j++) { var c2 = cs[j]; if (!c2) continue; if (TOL.por_rede && TOL.por_rede[c2] != null) return +TOL.por_rede[c2]; }
+    return TOL.padrao != null ? +TOL.padrao : TOLERANCIA_MIN;
+  }
+  // Motivos de alerta que não contam como atraso: a entrega é considerada na janela.
+  var NAO_CONSIDERAR = { manifestacao: 1, clima: 1 };
   // Dia-alvo da entrega: o dia da chegada planejada; se o roteirizador previu chegar mais de 1 h depois do fim
   // da janela, o alvo passa a ser a janela do dia seguinte.
   function alvo(janela, chegPrev, chegReal) {
@@ -38,12 +51,13 @@ window.nxTransform = (function () {
   // cliente acontece até 1 hora depois do FIM da janela, pelo horário do dia em que chegou; chegada em
   // dia anterior ao dia-alvo (antecipada) também conta. Janela sem horário real (início = fim) usa o dia-alvo da entrega (ver alvo()).
   function hm(t) { return /^\d\d:\d\d$/.test(t || '') ? +t.slice(0, 2) * 60 + +t.slice(3, 5) : null; }
-  function slaJanela(janela, chegPrev, chegReal, orig) {
+  function slaJanela(janela, chegPrev, chegReal, orig, tol) {
+    if (tol == null) tol = TOLERANCIA_MIN;
     if ((orig !== 'SIM' && orig !== 'NÃO') || !chegReal || !janela) return orig;
     var p = String(janela).split('–'), ini = hm(p[0]), fim = hm(p[1]);
     if (fim === null) return orig;
-    if (ini !== null && ini !== fim) { if (String(chegReal).slice(0, 10) < alvo(janela, chegPrev, chegReal)) return 'SIM'; var c = hm(String(chegReal).slice(11, 16)); return c === null ? orig : (c <= fim + TOLERANCIA_MIN ? 'SIM' : 'NÃO'); }
-    var limite = Date.parse(alvo(janela, chegPrev, chegReal) + 'T' + p[1] + ':00Z') + TOLERANCIA_MIN * 60000;
+    if (ini !== null && ini !== fim) { if (String(chegReal).slice(0, 10) < alvo(janela, chegPrev, chegReal)) return 'SIM'; var c = hm(String(chegReal).slice(11, 16)); return c === null ? orig : (c <= fim + tol ? 'SIM' : 'NÃO'); }
+    var limite = Date.parse(alvo(janela, chegPrev, chegReal) + 'T' + p[1] + ':00Z') + tol * 60000;
     var real = Date.parse(String(chegReal).replace(' ', 'T') + ':00Z');
     if (isNaN(limite) || isNaN(real)) return orig;
     return real <= limite ? 'SIM' : 'NÃO';
@@ -77,9 +91,10 @@ window.nxTransform = (function () {
     var orig = r.sla_janela_relatorio != null && r.sla_janela_relatorio !== '' ? r.sla_janela_relatorio : r.sla_janela;
     var origOt = r.on_time_relatorio != null && r.on_time_relatorio !== '' ? r.on_time_relatorio : r.on_time;
     var origOf = r.otif_relatorio != null && r.otif_relatorio !== '' ? r.otif_relatorio : r.otif;
-    var ot = onTime(r.janela, r.chegada_prevista, r.chegada_real, r.entregue, origOt);
+    var ot = onTime(r.janela, r.chegada_prevista, r.chegada_real, r.entregue, origOt), tol = tolDe(r.grupo, r.uf);
     return Object.assign({}, r, {
-      sla_janela_relatorio: orig, sla_janela: slaJanela(r.janela, r.chegada_prevista, r.chegada_real, orig),
+      tolerancia_min: String(tol), nao_considerar: '',
+      sla_janela_relatorio: orig, sla_janela: slaJanela(r.janela, r.chegada_prevista, r.chegada_real, orig, tol),
       on_time_relatorio: origOt, on_time: ot,
       otif_relatorio: origOf, otif: otif(ot, r.ocorrencia, r.entregue, origOf)
     });
@@ -230,7 +245,7 @@ window.nxTransform = (function () {
     rotas_dia: ['data', 'rota', 'transportadora', 'deposito', 'status_rota', 'inicio', 'fim', 'entregas', 'concluidas', 'pendentes', 'ocorrencias', 'pct_concluidas', 'sla_janela_pct', 'on_time_pct', 'alerta', 'alerta_obs'],
     pendentes: ['data', 'rota', 'seq', 'cliente', 'cidade', 'uf', 'status_rota', 'chegada_prevista', 'transportadora', 'alerta', 'alerta_obs', 'id'],
     clientes: ['codigo', 'cliente', 'cidade', 'uf', 'entregas', 'concluidas', 'pendentes', 'ocorrencias', 'ultima_entrega', 'sla_janela_pct', 'on_time_pct'],
-    entregas_cliente: ['data', 'codigo', 'cliente', 'grupo', 'endereco', 'bairro', 'cidade', 'uf', 'lat', 'lon', 'rota', 'transportadora', 'deposito', 'placa', 'motorista', 'seq_planejada', 'seq_realizada', 'status_rota', 'entregue', 'carregamento', 'saida_prevista', 'saida_cd', 'chegada_prevista', 'chegada_real', 'inicio_atend', 'fim_atend', 'limite', 'janela', 'sla_janela', 'on_time', 'otif', 'ocorrencia', 'comentario', 'min_espera', 'min_descarga', 'min_atendimento', 'min_cd_ate_cliente', 'peso_kg', 'volumes', 'app_baixa', 'dist_baixa_m', 'app_no_raio', 'situacao', 'sla_janela_relatorio', 'on_time_relatorio', 'otif_relatorio', 'alerta', 'alerta_obs', 'alerta_em', 'id']
+    entregas_cliente: ['data', 'codigo', 'cliente', 'grupo', 'endereco', 'bairro', 'cidade', 'uf', 'lat', 'lon', 'rota', 'transportadora', 'deposito', 'placa', 'motorista', 'seq_planejada', 'seq_realizada', 'status_rota', 'entregue', 'carregamento', 'saida_prevista', 'saida_cd', 'chegada_prevista', 'chegada_real', 'inicio_atend', 'fim_atend', 'limite', 'janela', 'sla_janela', 'on_time', 'otif', 'ocorrencia', 'comentario', 'min_espera', 'min_descarga', 'min_atendimento', 'min_cd_ate_cliente', 'peso_kg', 'volumes', 'app_baixa', 'dist_baixa_m', 'app_no_raio', 'situacao', 'sla_janela_relatorio', 'on_time_relatorio', 'otif_relatorio', 'tolerancia_min', 'nao_considerar', 'alerta', 'alerta_obs', 'alerta_em', 'id']
   };
 
   function csv(rows, cols) {
@@ -245,7 +260,7 @@ window.nxTransform = (function () {
       .sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; });
   }
 
-  var TIPOS = { sinistro: 'Sinistro – carga roubada (recolocar os pedidos)', socorro: 'Carro quebrado – buscando socorro', quebrado_prox: 'Carro quebrado – carga seguirá no próximo dia', reprogramado: 'Reprogramado para o próximo dia', excesso_volumes: 'Pedido reprogramado – excesso de volumes', atraso_saida: 'Saída com atraso – possíveis atrasos nas entregas', atraso_entrega: 'Atraso / possível atraso na entrega', normalizado: 'Situação normalizada – seguindo viagem dentro do programado', baixa_manual: 'Baixa manual – entregue (falha no app)', outro: 'Outra divergência' };
+  var TIPOS = { transito: 'Trânsito – atraso no deslocamento', manifestacao: 'Manifestação – via bloqueada (não conta atraso)', clima: 'Condições climáticas (não conta atraso)', posto_fiscal: 'Parado em posto fiscal – Nexxa (Comfrio)', posto_fiscal_cli: 'Parado em posto fiscal – cliente', faturamento: 'Problema com faturamento – Nexxa', faturamento_cli: 'Problema com faturamento – cliente', conexao: 'Problema de conexão (T.I)', interface: 'Problema de interface (T.I)', armazem: 'Problema no armazém (logística)', atraso_carreg: 'Atraso operacional no carregamento', atraso_separacao: 'Atraso na separação', programacao: 'Atraso na programação', inversao_rota: 'Inversão de rota', loja_ant_outra: 'Demora na loja anterior – outra rede', loja_ant_mesma: 'Demora na loja anterior – mesma rede', recusa: 'Responsável recusou o pedido', ausente: 'Responsável não estava no local', pedido_errado_cli: 'Pedido inserido erroneamente – cliente', pedido_errado: 'Pedido inserido erroneamente – Nexxa', corte: 'Corte de produto', captacao: 'Falha na captação', sinistro: 'Sinistro – carga roubada (recolocar os pedidos)', socorro: 'Carro quebrado – buscando socorro', quebrado_prox: 'Carro quebrado – carga seguirá no próximo dia', reprogramado: 'Reprogramado para o próximo dia', excesso_volumes: 'Pedido reprogramado – excesso de volumes', atraso_saida: 'Saída com atraso – possíveis atrasos nas entregas', atraso_entrega: 'Atraso / possível atraso na entrega', normalizado: 'Situação normalizada – seguindo viagem dentro do programado', baixa_manual: 'Baixa manual – entregue (falha no app)', outro: 'Outra divergência' };
   // Baixa manual: entrega apontada como entregue pelo monitoramento quando o app do motorista falhou.
   function baixaManual(rows, alertas) {
     var A = alertas || {};
@@ -259,6 +274,16 @@ window.nxTransform = (function () {
   }
   // Grava os alertas das rotas nas tabelas: rota do dia, entregas pendentes da rota e lista de pendentes.
   // Os alertas cadastrados no portal são a referência; um alerta removido some das tabelas.
+  function naoConsidera(rows, alertas) {
+    var A = alertas || {};
+    return rows.map(function (r) {
+      if (r.entregue !== 'SIM') return r;
+      var a = A['id:' + r.data + '|' + r.rota + '|' + r.id] || A[String(r.data) + '|' + String(r.rota)];
+      if (!a || !NAO_CONSIDERAR[a.tipo]) return r;
+      var sla = r.sla_janela === 'NÃO' ? 'SIM' : r.sla_janela, ot = r.on_time === 'NÃO' ? 'SIM' : r.on_time;
+      return Object.assign({}, r, { sla_janela: sla, on_time: ot, otif: otif(ot, r.ocorrencia, r.entregue, r.otif), nao_considerar: TIPOS[a.tipo] || a.tipo });
+    });
+  }
   function annotate(tables, alertas) {
     var A = alertas || {}, n = 0, rotas = {};
     function get(r) { return A[String(r.data) + '|' + String(r.rota)] || null; }
@@ -282,7 +307,7 @@ window.nxTransform = (function () {
     var E = baixaManual(entregas(grid), alertas);
     var gmap = {}; E.forEach(function (r) { if (r.grupo) gmap[r.codigo] = r.grupo; });
     var oldE = baixaManual(oldEntregas || [], alertas).map(function (r) { return r.grupo || !gmap[r.codigo] ? r : Object.assign({}, r, { grupo: gmap[r.codigo] }); });
-    var allE = merge(oldE, E).map(aplicaSla);
+    var allE = naoConsidera(merge(oldE, E).map(aplicaSla), alertas);
     var D = derive(E), out = { entregas_cliente: allE, clientes: clientes(allE) };
     Object.keys(D).forEach(function (k) { out[k] = merge((oldDerived && oldDerived[k]) || [], D[k]); });
     var dias = Array.from(new Set(E.map(function (r) { return r.data; }))).sort();
@@ -290,5 +315,5 @@ window.nxTransform = (function () {
     var al = annotate(out, alertas);
     return { tables: out, novas: E.length, dias: dias, cols: COLS, csv: csv, alertas: al };
   }
-  return { build: build, annotate: annotate, aplicaSla: aplicaSla, refreshSla: refreshSla, slaJanela: slaJanela, entregas: entregas, derive: derive, clientes: clientes, COLS: COLS, csv: csv };
+  return { setTol: function (t) { TOL = t || null; }, tolDe: tolDe, build: build, annotate: annotate, aplicaSla: aplicaSla, refreshSla: refreshSla, slaJanela: slaJanela, entregas: entregas, derive: derive, clientes: clientes, COLS: COLS, csv: csv };
 })();

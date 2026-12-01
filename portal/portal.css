@@ -592,3 +592,12 @@ td.nx-pop-atr{color:#B42318;font-weight:700}
 
 .nx-cs-cart:empty{display:none}
 .nx-cs-cart{margin:0 0 12px;padding:8px 12px;border-left:3px solid #1f8a4c;background:rgba(31,138,76,.08);border-radius:4px}
+.nx-of{margin-top:8px;font-size:13px;line-height:1.35;color:var(--tc-muted,#555)}
+.nx-of b{color:inherit;font-weight:600}
+.nx-nj{margin:16px 0}
+.nx-nj-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.nx-nj-head h3{margin:0}
+.nx-nj-areas{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.nx-nj-area{padding:4px 10px;border-radius:999px;background:rgba(31,138,76,.1);font-size:13px}
+.nx-pop-ev{min-width:280px;font-size:12px}
+.nx-pop-mot{font-weight:600;white-space:nowrap}
