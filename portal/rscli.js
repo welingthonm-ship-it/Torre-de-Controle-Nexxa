@@ -68,6 +68,10 @@ TC.rsCliDoc = () => {
   const oc = rows.filter((r) => r.ocorrencia), ocT = {}; oc.forEach((r) => { ocT[r.ocorrencia] = (ocT[r.ocorrencia] || 0) + 1; });
   const atr = pend.filter((r) => TC.pdCls(r) === 'atr');
   const B = [];
+  // 1ª linha: entregas concluídas das que tinham que ser realizadas no período (data prevista de entrega no período, de qualquer carga)
+  const devidas = g.data.filter(ok).filter((r) => { const d = TC.dnPrev(r); return d && d >= R.cDe && d <= R.cAte; });
+  const devC = devidas.filter((r) => TC.isEnt(r)).length;
+  B.push({t: 'box', bold: true, s: devidas.length ? 'Entregas concluídas: ' + pct(devC, devidas.length) + ' — ' + TC.fmt(devC, 'int') + ' de ' + TC.fmt(devidas.length, 'int') + (devidas.length === 1 ? ' entrega que tinha que ser realizada ' : ' entregas que tinham que ser realizadas ') + (R.cDe === R.cAte ? 'em ' + TC.fdt(R.cDe) : 'de ' + TC.fdt(R.cDe) + ' a ' + TC.fdt(R.cAte)) + '.' : 'Nenhuma entrega prevista para ' + periodo + '.'});
   B.push({t: 'p', s: (rede ? 'Rede ' + F.cli.v + ' · ' + new Set(rows.map((r) => r.codigo)).size + ' loja(s)' : F.cli.txt + (rows[0].cidade ? ' · ' + rows[0].cidade + (rows[0].uf ? '/' + rows[0].uf : '') : '')) + ' · cargas de ' + periodo + ' · gerado em ' + new Date().toLocaleString('pt-BR', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}) + '.'});
   B.push({t: 'table', cols: [{h: 'Entregas', w: 12}, {h: 'Concluídas', w: 16}, {h: 'Pendentes', w: 13}, {h: 'SLA janela', w: 13}, {h: 'On Time', w: 12}, {h: 'OTIF', w: 11}, {h: 'Ocorrências', w: 15}, {h: 'App', w: 11}], rows: [[
     TC.fmt(rows.length, 'int'), TC.fmt(conc.length, 'int') + ' (' + pct(conc.length, rows.length) + ')', TC.fmt(pend.length, 'int'), pct(sla[0], sla[1]), pct(ot[0], ot[1]), pct(of[0], of[1]), TC.fmt(oc.length, 'int') + ' (' + pct(oc.length, rows.length) + ')', pct(ap[0], ap[1])]]});
