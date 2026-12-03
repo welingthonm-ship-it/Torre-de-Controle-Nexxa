@@ -60,6 +60,16 @@ A pasta `site/` permite rodar o mesmo portal fora do Claude, em qualquer hospeda
 
 **Supabase:** a estrutura do banco está em `supabase/setup.sql` (tabelas, regras de acesso, armazenamento de arquivos e as funções `criar_login` / `remover_login`, que só rodam no SQL Editor). Logins e senhas são criados apenas pelo SQL Editor, nunca pelo site.
 
+
+## Gestão de Canhotos (`/canhotos/`)
+
+Página separada, com o visual da Torre, que confronta o relatório de NFs emitidas com o export do EasyDoc e mostra as notas sem canhoto por transportadora, com mensagem de cobrança pronta.
+
+- Endereço: `/canhotos/` no mesmo site da Vercel; entra com o mesmo usuário e senha da Torre.
+- Acesso: só quem está na tabela `canhotos_acesso` (ver `supabase/canhotos.sql`). Os demais logins da Torre não veem os dados de canhotos.
+- Atualização: quem tem `editor = true` em `canhotos_acesso` envia os dois arquivos; o cruzamento roda no navegador e o resultado fica em `docs` → `canhotos/base`, igual para todos.
+- Os arquivos e a base com dados de notas e clientes **não** ficam neste repositório.
+
 ## Dados
 
 Os dados (entregas, clientes, motoristas, perfis e senhas) ficam no banco do portal e **não** estão neste repositório. Não versione planilhas ou exportações com dados de clientes ou motoristas.

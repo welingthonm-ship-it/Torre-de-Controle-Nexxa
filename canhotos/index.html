@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestão de Canhotos · Nexxa</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B3B22'/%3E%3Cpath d='M9 43c6-10 10-14 13-12s-3 10 1 10 7-12 11-12-1 9 3 9 5-5 8-5' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M44 11l8 8-14 14-10 2 2-10z' fill='%2345A85F'/%3E%3Cpath d='M11 52h42' stroke='%2345A85F' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
+<script src="/site/config.js?v=20261203c"></script>
+<style>
+/* VOICE: portal Nexxa, irmão da Torre de Controle — operacional, cobrança direta
+   IDEA: mesma casca da Torre: cabeçalho branco com faixa verde, menu lateral numerado, cards em verde escuro
+   PICTURE: ranking de transportadoras com % pendente e régua de idade das pendências
+   COLOUR and TYPE: verdes #0B3B22/#2E8B4A/#45A85F, fundo #F4F7F5, vermelho #C8382D só para o vencido; sans do sistema + serifa nos números grandes
+   LAYOUT: menu lateral 236px, cabeçalho, frase-resumo, faixa verde com 3 cards, filtros, ranking, cobrança, semana a semana */
+:root{color-scheme:light;--g1:#0B3B22;--g2:#2E8B4A;--g3:#45A85F;--soft:#EAF5EE;--bg:#F4F7F5;--fg:#16241B;--mu:#5B6B61;--ln:#E1E9E3;--ok:#1E8E4A;--warn:#D08A06;--bad:#C8382D;--grid:#EDF2EE;--r:10px;--serif:"Source Serif 4",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:var(--fg)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sub{font-size:13px;color:var(--mu);font-variant-numeric:tabular-nums}
+.btn{font-size:15px;background:var(--g2);color:#fff;border:0;border-radius:6px;padding:0 16px;min-height:42px;cursor:pointer}.btn:hover{background:var(--g1)}
+.btn.sec{background:#fff;color:var(--g1);border:1px solid var(--ln)}.btn.sec:hover{background:var(--soft)}
+.chip{font-size:13px;background:#fff;color:var(--g1);border:1px solid var(--ln);border-radius:999px;padding:0 14px;min-height:36px;cursor:pointer}.chip:hover{background:var(--soft)}.chip[aria-pressed=true]{background:var(--g2);border-color:var(--g2);color:#fff}
+:focus-visible{outline:2px solid var(--g3);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.nx{display:grid;grid-template-columns:236px minmax(0,1fr);gap:20px;padding:16px;max-width:1500px;margin:0 auto;align-items:start}
+.nx-main{display:flex;flex-direction:column;gap:22px}
+.side{position:sticky;top:12px;background:#fff;border:1px solid var(--ln);border-top:4px solid var(--g2);border-radius:var(--r);padding:8px;display:flex;flex-direction:column;gap:1px}
+.side .h{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);padding:8px 10px 4px;font-weight:600}
+.side a{display:flex;gap:8px;align-items:center;padding:8px 10px;border-left:3px solid transparent;border-radius:6px;color:var(--fg);text-decoration:none;font-size:14px}
+.side a:hover{background:var(--soft);color:var(--g1)}.side a.on{border-left-color:var(--g2);background:var(--soft);color:var(--g1);font-weight:600}
+.side .n{font-size:12px;color:var(--mu);min-width:24px;font-variant-numeric:tabular-nums}.side a.on .n{color:var(--g2)}
+.banner{background:#fff;border:1px solid var(--ln);border-top:4px solid var(--g2);border-radius:var(--r);padding:16px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 1px 3px rgba(16,40,24,.06)}
+.brand{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.brand img{height:40px;width:auto;display:block}
+.brand>div{border-left:1px solid var(--ln);padding-left:18px}
+.brand h1{margin:0;font-size:22px;font-weight:600;color:var(--g1);line-height:1.15}
+.brand .st{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mu)}
+.util{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{font-size:13px;color:var(--mu);background:var(--soft);border:1px solid var(--ln);border-radius:999px;padding:5px 12px}.pill b{color:var(--g1);font-weight:600}
+@media(max-width:899px){.nx{grid-template-columns:minmax(0,1fr);padding:10px}.side{position:static;flex-direction:row;flex-wrap:wrap;order:-1}.side .h{display:none}.banner{order:-2}}
+</style>
+<style>
+.login{min-height:100vh;display:grid;place-items:center;padding:16px}
+.lbox{width:min(380px,100%);background:#fff;border:1px solid var(--ln);border-top:4px solid var(--g2);border-radius:var(--r);padding:28px 26px;display:flex;flex-direction:column;gap:12px;box-shadow:0 6px 20px rgba(16,40,24,.08)}
+.lbox img{height:38px;width:auto;align-self:flex-start}.lbox h2{margin:6px 0 0;color:var(--g1);font-size:22px}
+.lbox label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mu)}
+.lbox input{min-height:44px;padding:0 12px;border:1px solid var(--ln);border-radius:var(--r);font-size:16px}
+.err{color:var(--bad);font-size:13px;margin:0;min-height:1.2em}
+.boot{min-height:60vh;display:grid;place-items:center;color:var(--mu)}
+.who{font-size:13px;color:var(--mu)}.who b{color:var(--g1)}
+</style>
+<div class="boot" id="boot">Carregando…</div>
+<div class="login" id="login" hidden><form class="lbox" id="lform" autocomplete="on"><img alt="Nexxa" src="/site/logo-nexxa.png"><h2>Gestão de Canhotos</h2><p class="sub" style="margin:0">Entre com o seu usuário e senha da Torre de Controle.</p>
+<label>Usuário<input id="lu" autocomplete="username" required></label><label>Senha<input id="ls" type="password" autocomplete="current-password" required></label>
+<p class="err" id="lmsg" role="alert"></p><button class="btn" type="submit">Entrar</button></form></div>
+<div class="nx" id="app" hidden>
+<nav class="side" aria-label="Seções">
+  <div class="h"><span class="n">1</span> Canhotos</div>
+  <a href="#resumo" class="on"><span class="n">1.1</span>Resumo</a>
+  <a href="#ranking"><span class="n">1.2</span>Por transportadora</a>
+  <a href="#cobranca"><span class="n">1.3</span>Cobrança</a>
+  <a href="#semanas"><span class="n">1.4</span>Semana a semana</a>
+  <div class="h"><span class="n">2</span> Ajuda</div>
+  <a href="#metodo"><span class="n">2.1</span>Como é calculado</a>
+</nav>
+<div class="nx-main">
+<header class="banner">
+  <div class="brand"><img alt="Nexxa" src="/site/logo-nexxa.png"><div><h1>Gestão de Canhotos</h1><div class="st">Notas emitidas × EasyDoc</div></div></div>
+  <div class="util"><span class="pill">🕒 Base: <b id="baseTxt">—</b></span><button class="btn" id="upBtn" type="button" hidden>⬆ Atualizar dados</button><span class="who" id="who"></span><button class="btn sec" id="sair" type="button">Sair</button><input type="file" id="up" multiple accept=".xlsx,.xls,.csv" hidden></div>
+</header>
+
+<style>
+.lead{margin:0;font-size:16px;color:var(--mu);max-width:90ch}.lead b{color:var(--fg);font-weight:600}.lead b.r{color:var(--bad)}
+.hero{background:linear-gradient(160deg,#0B3B22 0%,#14532F 100%);border-radius:14px;padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;box-shadow:0 4px 14px rgba(11,59,34,.18)}
+.hc{display:flex;gap:14px;align-items:center;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:var(--r);padding:16px;color:#CFE8D7}
+.hc.ok{color:#7CDB98}.hc.warn{color:#F4C152}.hc.bad{color:#FF9A8F}
+.hc svg{width:52px;height:40px;flex:none}
+.hc h3{margin:0;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#CFE8D7}
+.hbig{font-family:var(--serif);font-size:clamp(34px,4vw,44px);line-height:1.05;color:#fff;font-variant-numeric:tabular-nums}
+.hsub{font-size:13px;color:#CFE8D7}
+.per{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;background:#fff;border:1px solid var(--ln);border-radius:var(--r);padding:12px 16px}
+.per label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mu)}
+.per input,.per select{min-height:40px;padding:0 10px;border:1px solid var(--ln);border-radius:var(--r);background:#fff;font-size:15px}
+.per input[type=number]{width:96px}.per select{max-width:min(340px,80vw)}
+.quick{display:flex;flex-wrap:wrap;gap:6px}
+#status{font-size:13px;color:var(--mu);margin:-12px 0 0}
+</style>
+<section id="resumo" style="display:flex;flex-direction:column;gap:16px">
+  <p class="lead" id="lead">Carregando a base de notas…</p>
+  <div class="hero" id="hero"></div>
+  <div class="per">
+    <label>Emissão de<input type="date" id="de"></label>
+    <label>até<input type="date" id="ate"></label>
+    <div class="quick" role="group" aria-label="Períodos rápidos"><button class="chip" type="button" data-q="30">Últimos 30 dias</button><button class="chip" type="button" data-q="mes">Mês atual</button><button class="chip" type="button" data-q="all">Todo o período</button></div>
+    <label>Prazo do canhoto (dias)<input type="number" id="prazo" min="0" max="120" value="7"></label>
+    <label>Emissor<select id="emi"></select></label>
+  </div>
+  <p id="status"></p>
+</section>
+
+<style>
+.sec h2{margin:0 0 4px;font-size:19px;font-weight:600;border-left:4px solid var(--g2);padding-left:10px;color:var(--fg)}
+.sec .note{margin:0 0 12px;font-size:13px;color:var(--mu)}
+.hd{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.verdict{margin:0 0 12px;padding:8px 12px;border-left:4px solid var(--bad);background:#FEF3F2;color:#912018;border-radius:6px;font-size:14px}
+.verdict:empty{display:none}
+.wrapT{overflow-x:auto;border:1px solid var(--ln);border-radius:var(--r);background:#fff}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th{background:#fff;text-align:left;font-weight:600;color:var(--g2);padding:10px;border-bottom:1px solid var(--ln);white-space:nowrap;font-size:13px}
+td{padding:9px 10px;border-bottom:1px solid var(--ln)}
+th[data-s]{cursor:pointer;user-select:none}th[data-s]:hover{color:var(--g1)}th[data-s].srt::after{content:" ▾"}th[data-s].srt.up::after{content:" ▴"}
+.rank tbody tr:hover td{background:var(--soft)}.rank tr.on td{background:var(--soft);box-shadow:inset 3px 0 0 var(--g2)}
+.tn{font-weight:600}
+.bar{display:flex;align-items:center;gap:8px;min-width:150px}.bar i{flex:1;height:8px;background:var(--grid);border-radius:4px;overflow:hidden;display:block}.bar i b{display:block;height:100%;border-radius:4px}.bar em{font-style:normal;min-width:3.6em;text-align:right}
+.age{display:flex;height:10px;min-width:150px;border-radius:999px;overflow:hidden;background:var(--grid)}.age span{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mu);margin:0 0 10px}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.vb{color:var(--bad);font-weight:600}
+.go{font-size:13px;background:#fff;color:var(--g1);border:1px solid var(--ln);border-radius:6px;padding:0 10px;min-height:34px;cursor:pointer;white-space:nowrap}.go:hover{background:var(--soft)}
+</style>
+<section class="sec" id="ranking">
+  <div class="hd"><h2>Pendências por transportadora</h2><button class="btn sec" id="cpResumo" type="button">📋 Copiar resumo geral</button></div>
+  <p class="note">Clique no título de uma coluna para ordenar. “Cobrar” abre a lista de notas e a mensagem pronta.</p>
+  <p class="verdict" id="verdict"></p>
+  <div class="leg" id="leg"></div>
+  <div class="wrapT"><table class="rank" style="min-width:900px"><thead><tr>
+    <th data-s="t" tabindex="0">Transportadora</th><th data-s="n" class="num" tabindex="0">Emitidas</th><th data-s="pend" class="num" tabindex="0">Sem canhoto</th><th data-s="pct" tabindex="0">% pendente</th><th data-s="venc" class="num" tabindex="0">Vencidas</th><th>Idade das pendências</th><th data-s="old" class="num" tabindex="0">Mais antiga</th><th></th>
+  </tr></thead><tbody id="rank"></tbody></table></div>
+</section>
+
+<style>
+.cob{background:#fff;border:1px solid var(--ln);border-left:4px solid var(--g2);border-radius:var(--r);padding:16px 18px}
+.cob h3{margin:0;font-size:20px;color:var(--g1)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 10px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tools input{flex:1 1 220px;max-width:380px;min-height:40px;padding:0 12px;border:1px solid var(--ln);border-radius:var(--r)}
+#msgBox{display:none;margin-top:12px;padding:12px;background:var(--soft);border:1px solid var(--ln);border-radius:var(--r)}
+#msgBox textarea{width:100%;min-height:220px;padding:10px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--ln);border-radius:6px;background:#fff;color:var(--fg)}
+.ok{color:var(--ok);font-size:13px}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.t-v{color:#fff;background:#B42318}.t-p{color:#1E7A3C;background:#E6F4EA}.t-r{color:#B54708;background:#FEF0C7}
+.dias{display:inline-block;min-width:2.5em;font-weight:600}
+.nfs td{white-space:nowrap}.nfs td.dst{white-space:normal;min-width:160px}
+.empty{padding:20px;color:var(--mu);text-align:center}
+.wrapT.tall{max-height:560px;overflow:auto}.wrapT.tall th{position:sticky;top:0}
+</style>
+<section class="sec" id="cobranca">
+  <h2>Cobrança</h2>
+  <div class="cob">
+    <h3 id="cobT">Escolha uma transportadora</h3>
+    <p class="sub" id="cobS" style="margin:4px 0 0">Clique em “Cobrar” no ranking acima para listar as notas sem canhoto e gerar a mensagem de cobrança.</p>
+    <div id="cobBody" hidden>
+      <div class="chips" id="chips"></div>
+      <div class="tools">
+        <input type="search" id="q" placeholder="Buscar NF, destinatário ou rota" aria-label="Buscar nota">
+        <button class="btn" id="cpMsg" type="button">✉ Mensagem de cobrança</button>
+        <button class="btn sec" id="cpTsv" type="button">📊 Copiar lista para Excel</button>
+      </div>
+      <div id="msgBox"><textarea id="msg" aria-label="Texto para copiar"></textarea><div class="tools" style="margin-top:8px"><button class="btn" id="cpNow" type="button">Copiar texto</button><span class="ok" id="cpOk"></span></div></div>
+      <div class="wrapT tall" style="margin-top:12px"><table class="nfs"><thead><tr><th>NF</th><th>Série</th><th>Emissão</th><th class="num">Dias</th><th>Destinatário</th><th>CNPJ destinatário</th><th>Rota</th><th>Situação</th></tr></thead><tbody id="nfs"></tbody></table></div>
+      <div id="more"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+@media(max-width:1000px){.two{grid-template-columns:minmax(0,1fr)}}
+.card{background:#fff;border:1px solid var(--ln);border-top:3px solid var(--g2);border-radius:var(--r);padding:16px 18px;box-shadow:0 1px 2px rgba(16,40,24,.05)}
+.wk{display:grid;grid-template-columns:4.2em minmax(0,1fr) 8.5em;gap:7px 10px;align-items:center;font-size:13px}
+.wk .b{display:flex;height:14px;background:#C6E3CF;border-radius:3px;overflow:hidden}.wk .b i{display:block;height:100%;background:var(--bad)}
+.card ol{padding-left:1.2em;margin:8px 0}.card li{margin-bottom:6px}
+.assin{text-align:center;font-size:10px;letter-spacing:.03em;color:var(--mu);opacity:.8;margin-top:12px}
+</style>
+<div class="two">
+  <section class="sec card" id="semanas"><h2>Semana a semana</h2><p class="note">Notas emitidas por semana (verde); em vermelho, as que seguem sem canhoto.</p><div class="wk" id="wk"></div></section>
+  <section class="sec card" id="metodo"><h2>Como é calculado</h2>
+    <ol>
+      <li>Cada NF do relatório de emitidas é ligada ao EasyDoc pela chave <b>CNPJ do emissor + número + série</b>.</li>
+      <li><b>Com canhoto</b>: o relatório marca a digitalização como disponível, ou o EasyDoc tem a imagem aprovada.</li>
+      <li><b>Sem canhoto</b>: todas as demais. Se o EasyDoc só tem imagem reprovada pela torre de controle, aparece como “Reprovado”.</li>
+      <li><b>Vencida</b>: sem canhoto e emitida há mais dias que o prazo escolhido, contando até hoje.</li>
+    </ol>
+    <p class="sub">Para atualizar, quem tem permissão clica em “⬆ Atualizar dados” e seleciona os dois arquivos juntos (relatório .xlsx e EasyDoc .csv). O cruzamento é feito no navegador e o resultado fica salvo no banco da Torre, igual para todos os usuários da gestão de canhotos.</p>
+  </section>
+</div>
+<p class="assin">Nexxa · Gestão de canhotos · <a href="/" style="color:inherit">Torre de Controle</a></p>
+</div></div>
+
+<script>
+/*PROC*/
+function normK(k){return String(k).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim().toUpperCase()}
+function normRows(rows){return rows.map(r=>{const o={};for(const k in r){let v=r[k];o[normK(k)]=v instanceof Date?v:(v==null?'':String(v).replace(/ /g,' ').trim())}return o})}
+const dig=v=>String(v||'').replace(/\D/g,'');
+const nz=v=>dig(v).replace(/^0+/,'');
+const keyOf=r=>dig(r['CNPJ EMISSOR'])+'|'+nz(r['NUMERO NF'])+'|'+nz(r['SERIE']);
+function isoDate(v){
+  if(v instanceof Date)return v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');
+  const s=String(v||'').trim();let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+  m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];
+  if(/^\d{5}(\.\d+)?$/.test(s)){const d=new Date(Math.round((+s-25569)*864e5));return d.toISOString().slice(0,10)}
+  return ''}
+function fmtCnpj(c){return c.length===14?c.slice(0,2)+'.'+c.slice(2,5)+'.'+c.slice(5,8)+'/'+c.slice(8,12)+'-'+c.slice(12):c}
+function parseCSV(txt){
+  txt=txt.replace(/^﻿/,'');const first=txt.slice(0,txt.indexOf('\n'));const sep=(first.split(';').length>=first.split(',').length)?';':',';
+  const out=[];let row=[],f='',q=false;
+  for(let i=0;i<txt.length;i++){const ch=txt[i];
+    if(q){if(ch==='"'){if(txt[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch==='"')q=true;else if(ch===sep){row.push(f);f=''}
+    else if(ch==='\n'){row.push(f.replace(/\r$/,''));out.push(row);row=[];f=''}else f+=ch}
+  if(f||row.length){row.push(f);out.push(row)}
+  const h=out.shift();return out.filter(r=>r.length>1).map(r=>{const o={};h.forEach((k,i)=>o[k]=r[i]??'');return o})}
+function build(nfRows,edRows){
+  const x=normRows(nfRows),c=normRows(edRows);
+  const ap=new Set(),rep=new Set(),nomes={};
+  for(const r of c){const k=keyOf(r),s=String(r['STATUS IMAGEM']||'').toUpperCase();if(s.startsWith('APROVADO'))ap.add(k);else if(s.startsWith('REPROVADO'))rep.add(k);
+    const cn=dig(r['CNPJ EMISSOR']);if(cn&&r['NOME EMISSOR']&&!(cn in nomes))nomes[cn]=r['NOME EMISSOR']}
+  const lab=cn=>cn?(nomes[cn]||'Emissor')+' · '+fmtCnpj(cn):'Emissor não informado';
+  const recs=[];let semData=0;
+  for(const r of x){const cn=dig(r['CNPJ EMISSOR']);if(!r['NUMERO NF']||cn==='00000000000191')continue;
+    const d=isoDate(r['DATA EMISSAO']);if(!d){semData++;continue}
+    const k=keyOf(r);const ok=String(r['STATUS DIGITALIZACAO']).toUpperCase()==='DISPONIVEL'||ap.has(k);
+    recs.push({k,ok,mot:rep.has(k)?1:0,e:lab(cn),t:r['NOME TRANSPORTADORA']||'SEM TRANSPORTADORA',d,r})}
+  const T=[...new Set(recs.map(r=>r.t))].sort(),E=[...new Set(recs.map(r=>r.e))].sort(),D=[...new Set(recs.map(r=>r.d))].sort();
+  const ti=new Map(T.map((v,i)=>[v,i])),ei=new Map(E.map((v,i)=>[v,i])),di=new Map(D.map((v,i)=>[v,i]));
+  const g=new Map(),P=[];
+  for(const r of recs){const gk=ti.get(r.t)+','+di.get(r.d)+','+ei.get(r.e);const a=g.get(gk)||[ti.get(r.t),di.get(r.d),ei.get(r.e),0,0];a[3]++;if(r.ok)a[4]++;g.set(gk,a);
+    if(!r.ok)P.push([r.r['NUMERO NF'],r.r['SERIE'],ei.get(r.e),di.get(r.d),ti.get(r.t),r.r['NOME DESTINATARIO'],dig(r.r['CNPJ DESTINATARIO']),r.r['COD ROTA'],r.mot])}
+  P.sort((a,b)=>a[3]-b[3]||(a[0]<b[0]?-1:a[0]>b[0]?1:0));
+  return {ref:D[D.length-1],fontes:{nfs:recs.length,easydoc:c.length,semData},T,E,D,A:[...g.values()],P}}
+/*END*/
+{
+const $=id=>document.getElementById(id);
+const nf=new Intl.NumberFormat('pt-BR'),pf=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1,minimumFractionDigits:1});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const br=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
+const dn=d=>Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))/864e5;
+const iso=n=>new Date(n*864e5).toISOString().slice(0,10);
+const now=new Date(),todayN=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/864e5;
+const AG=[['0–7 dias','#98A2B3',0,7],['8–15 dias','#F79009',8,15],['16–30 dias','#DC6803',16,30],['31+ dias','#B42318',31,1e9]];
+const TRUCK='<svg viewBox="0 0 64 44" aria-hidden="true"><rect x="3" y="6" width="36" height="24" rx="3" fill="currentColor"/><path d="M41 13h11.5l8.5 9.5V30H41z" fill="currentColor"/><path d="M45 16h6.5l5 6H45z" fill="#0B3B22"/><circle cx="15" cy="33" r="5.5" fill="currentColor" stroke="#0B3B22" stroke-width="2.5"/><circle cx="50" cy="33" r="5.5" fill="currentColor" stroke="#0B3B22" stroke-width="2.5"/>';
+const ICO={doc:TRUCK+'<rect x="13" y="11" width="15" height="14" rx="1.5" fill="#0B3B22"/><path d="M16 15h9M16 19h9M16 22h6" stroke="currentColor" stroke-width="1.6"/></svg>',ok:TRUCK+'<circle cx="21" cy="18" r="8" fill="#0B3B22"/><path d="M17 18l3 3 5.5-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',pend:TRUCK+'<circle cx="21" cy="18" r="8" fill="#0B3B22"/><path d="M21 13.5V18l3 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',venc:TRUCK+'<circle cx="21" cy="18" r="8" fill="#0B3B22"/><path d="M21 13v6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="21" cy="22.5" r="1.4" fill="currentColor"/></svg>'};
+let B=null,V=null;const st={sel:null,chip:'venc',q:'',lim:200,sort:'pend',dir:-1};
+try{const p=localStorage.getItem('canhoto-prazo');if(p!==null&&+p>=0)$('prazo').value=p}catch(e){}
+
+function load(base,origem){
+  B=base;B.dn=B.D.map(dn);
+  for(const id of ['de','ate']){$(id).min=B.D[0];$(id).max=B.D[B.D.length-1]}
+  $('de').value=B.D[0];$('ate').value=B.D[B.D.length-1];
+  $('emi').innerHTML='<option value="-1">Todos os emissores</option>'+B.E.map((e,i)=>`<option value="${i}">${esc(e)}</option>`).join('');
+  $('baseTxt').textContent='emissões até '+br(B.D[B.D.length-1]);
+  $('status').textContent=origem+' · '+nf.format(B.fontes.nfs)+' NFs no relatório e '+nf.format(B.fontes.easydoc)+' capturas no EasyDoc, emissões de '+br(B.D[0])+' a '+br(B.D[B.D.length-1])+(B.fontes.semData?' · '+B.fontes.semData+' linhas sem data de emissão ignoradas':'')+'.';
+  st.sel=null;calc()}
+
+function calc(){
+  const de=$('de').value||B.D[0],ate=$('ate').value||B.D[B.D.length-1],emi=+$('emi').value,pz=Math.max(0,+$('prazo').value||0);
+  const inD=i=>B.D[i]>=de&&B.D[i]<=ate;
+  const T=B.T.map((t,i)=>({i,t,n:0,ok:0,pend:0,venc:0,old:0,ag:[0,0,0,0],rows:[]}));
+  for(const a of B.A)if(inD(a[1])&&(emi<0||a[2]===emi)){T[a[0]].n+=a[3];T[a[0]].ok+=a[4]}
+  for(const p of B.P)if(inD(p[3])&&(emi<0||p[2]===emi)){const o=T[p[4]],age=Math.max(0,todayN-B.dn[p[3]]);o.pend++;if(age>pz)o.venc++;if(age>o.old)o.old=age;o.ag[AG.findIndex(g=>age>=g[2]&&age<=g[3])]++;o.rows.push([p,age])}
+  for(const o of T)o.pct=o.n?o.pend/o.n:0;
+  const tot=T.reduce((s,o)=>({n:s.n+o.n,ok:s.ok+o.ok,pend:s.pend+o.pend,venc:s.venc+o.venc}),{n:0,ok:0,pend:0,venc:0});
+  V={T:T.filter(o=>o.n),tot,pz,de,ate};render()}
+
+function render(){
+  const {tot,pz}=V,pct=tot.n?tot.pend/tot.n*100:0,pok=tot.n?tot.ok/tot.n*100:0;
+  $('lead').innerHTML=`Emissões de <b>${br(V.de)}</b> a <b>${br(V.ate)}</b>: <b class="r">${nf.format(tot.pend)}</b> de <b>${nf.format(tot.n)}</b> notas seguem sem canhoto (<b>${pf.format(pct)}%</b>), e <b class="r">${nf.format(tot.venc)}</b> já passaram do prazo de ${pz} dias.`;
+  const H=[['doc','','Notas emitidas',tot.n,`${nf.format(V.T.length)} transportadoras`],['ok','ok','Com canhoto',tot.ok,pf.format(pok)+'% do total'],['pend','warn','Sem canhoto',tot.pend,pf.format(pct)+'% do total'],['venc','bad','Vencidas',tot.venc,`mais de ${pz} dias sem canhoto`]];
+  $('hero').innerHTML=H.map(h=>`<div class="hc ${h[1]}">${ICO[h[0]]}<div><h3>${h[2]}</h3><div class="hbig">${nf.format(h[3])}</div><div class="hsub">${esc(h[4])}</div></div></div>`).join('');
+  const s=st.sort,dir=st.dir,L=[...V.T].sort((a,b)=>(s==='t'?a.t.localeCompare(b.t):a[s]-b[s])*dir);
+  document.querySelectorAll('th[data-s]').forEach(th=>{th.classList.toggle('srt',th.dataset.s===s);th.classList.toggle('up',th.dataset.s===s&&dir>0)});
+  const crit=V.T.filter(o=>o.n>=20&&o.pct>=.9).sort((a,b)=>b.pend-a.pend);
+  $('verdict').innerHTML=crit.length?`⚠ ${crit.map(o=>'<b>'+esc(o.t)+'</b>').join(', ')} ${crit.length>1?'quase não enviaram':'quase não enviou'} canhotos no período (90% ou mais pendente). Vale confirmar se ${crit.length>1?'estão usando':'está usando'} o EasyDoc.`:'';
+  $('leg').innerHTML='<span>Idade das pendências:</span>'+AG.map(g=>`<span><i style="background:${g[1]}"></i>${g[0]}</span>`).join('');
+  $('rank').innerHTML=L.map(o=>{const c=o.pct>=.3?'#C8382D':o.pct>=.1?'#D08A06':'#2E8B4A';return `<tr class="${o.i===st.sel?'on':''}"><td class="tn">${esc(o.t)}</td><td class="num">${nf.format(o.n)}</td><td class="num"><b>${nf.format(o.pend)}</b></td>
+    <td><div class="bar"><em class="num">${pf.format(o.pct*100)}%</em><i><b style="width:${(o.pct*100).toFixed(1)}%;background:${c}"></b></i></div></td>
+    <td class="num ${o.venc?'vb':''}">${nf.format(o.venc)}</td>
+    <td><div class="age" title="${AG.map((g,j)=>g[0]+': '+o.ag[j]).join(' · ')}">${o.pend?o.ag.map((n,j)=>`<span style="width:${(n/o.pend*100).toFixed(2)}%;background:${AG[j][1]}"></span>`).join(''):''}</div></td>
+    <td class="num">${o.pend?o.old+' dias':'—'}</td><td>${o.pend?`<button class="go" data-t="${o.i}" type="button">Cobrar →</button>`:''}</td></tr>`}).join('');
+  renderCob();renderWk()}
+
+function cobRows(){const o=V.T.find(x=>x.i===st.sel);if(!o)return null;const q=st.q.toLowerCase();
+  const r=o.rows.filter(([p,age])=>(st.chip==='all'||(st.chip==='venc'?age>V.pz:st.chip==='prazo'?age<=V.pz:p[8]===1))&&(!q||(p[0]+' '+p[5]+' '+p[7]+' '+p[6]).toLowerCase().includes(q)));
+  r.sort((a,b)=>b[1]-a[1]);return {o,r}}
+function renderCob(){
+  const x=cobRows();$('cobBody').hidden=!x;
+  if(!x){$('cobT').textContent='Escolha uma transportadora';$('cobS').textContent='Clique em “Cobrar” no ranking acima para listar as notas sem canhoto e gerar a mensagem de cobrança.';return}
+  const {o,r}=x;$('cobT').textContent=o.t;
+  $('cobS').textContent=`${nf.format(o.pend)} notas sem canhoto de ${nf.format(o.n)} emitidas (${pf.format(o.pct*100)}%) · ${nf.format(o.venc)} vencidas · a mais antiga tem ${o.old} dias.`;
+  const rep=o.rows.filter(([p])=>p[8]===1).length;
+  const C=[['venc','Vencidas',o.venc],['prazo','No prazo',o.pend-o.venc],['all','Todas',o.pend]];if(rep)C.push(['rep','Reprovadas',rep]);
+  $('chips').innerHTML=C.map(c=>`<button class="chip" type="button" data-c="${c[0]}" aria-pressed="${st.chip===c[0]}">${c[1]} · ${nf.format(c[2])}</button>`).join('');
+  $('nfs').innerHTML=r.length?r.slice(0,st.lim).map(([p,age])=>`<tr><td><b>${esc(p[0])}</b></td><td>${esc(p[1])}</td><td>${br(B.D[p[3]])}</td><td class="num"><span class="dias">${age}</span></td><td class="dst">${esc(p[5])}</td><td>${esc(fmtCnpj(p[6]))}</td><td>${esc(p[7])}</td><td>${p[8]?'<span class="tag t-r">Reprovado</span>':age>V.pz?'<span class="tag t-v">Vencida</span>':'<span class="tag t-p">No prazo</span>'}</td></tr>`).join(''):'<tr><td colspan="8" class="empty">Nenhuma nota neste filtro.</td></tr>';
+  $('more').innerHTML=r.length>st.lim?`<p class="sub">Mostrando ${nf.format(st.lim)} de ${nf.format(r.length)} · <button class="chip" id="mais" type="button">Mostrar mais</button></p>`:''}
+
+function renderWk(){
+  const W=new Map(),emi=+$('emi').value;
+  for(const a of B.A)if(B.D[a[1]]>=V.de&&B.D[a[1]]<=V.ate&&(emi<0||a[2]===emi)){const t=B.dn[a[1]],w=t-(new Date(t*864e5).getUTCDay()+6)%7,o=W.get(w)||{n:0,p:0};o.n+=a[3];o.p+=a[3]-a[4];W.set(w,o)}
+  const L=[...W.entries()].sort((a,b)=>a[0]-b[0]),mx=Math.max(1,...L.map(x=>x[1].n));
+  $('wk').innerHTML=L.map(([w,o])=>`<span>${br(iso(w)).slice(0,5)}</span><div class="b" style="width:${(o.n/mx*100).toFixed(1)}%" title="${nf.format(o.n)} emitidas"><i style="width:${(o.p/o.n*100).toFixed(1)}%"></i></div><span class="num">${nf.format(o.p)} · ${Math.round(o.p/o.n*100)}%</span>`).join('')}
+
+function msgText(){const {o,r}=cobRows();
+  const head=`Prezados, ${o.t},\n\nNo nosso confronto entre as notas fiscais emitidas e os canhotos recebidos via EasyDoc, constam ${r.length} nota(s) sem canhoto digitalizado${st.chip==='venc'?` há mais de ${V.pz} dias da emissão`:''}, emitidas entre ${br(V.de)} e ${br(V.ate)}.\n\nSolicitamos o envio dos canhotos assinados destas notas o quanto antes. Caso algum já tenha sido enviado, por favor nos informe a data do envio.\n\nRelação (NF/série · emissão · dias · destinatário · rota):\n`;
+  return head+r.map(([p,age])=>`${p[0]}/${p[1]} · ${br(B.D[p[3]])} · ${age} dias · ${p[5]} · ${p[7]}${p[8]?' · imagem reprovada, reenviar':''}`).join('\n')+'\n\nObrigado.\nNexxa'}
+function tsv(){const {r}=cobRows();return ['NF\tSérie\tEmissão\tDias\tDestinatário\tCNPJ destinatário\tRota\tSituação'].concat(r.map(([p,age])=>[p[0],p[1],br(B.D[p[3]]),age,p[5],fmtCnpj(p[6]),p[7],p[8]?'Reprovado':age>V.pz?'Vencida':'No prazo'].join('\t'))).join('\n')}
+function resumo(){return ['Transportadora\tEmitidas\tSem canhoto\t% pendente\tVencidas (> '+V.pz+' dias)\tMais antiga (dias)'].concat([...V.T].sort((a,b)=>b.pend-a.pend).map(o=>[o.t,o.n,o.pend,pf.format(o.pct*100)+'%',o.venc,o.old].join('\t'))).join('\n')}
+function show(t,lbl){$('msg').value=t;$('msgBox').style.display='block';$('cpOk').textContent=lbl||'';copy(t)}
+function copy(t){const fail=()=>{$('cpOk').textContent='Selecione o texto e copie com Ctrl+C.';$('msg').select()};try{navigator.clipboard.writeText(t).then(()=>$('cpOk').textContent='✓ Copiado para a área de transferência.',fail)}catch(e){fail()}}
+
+['de','ate','emi'].forEach(id=>$(id).addEventListener('change',()=>B&&calc()));
+$('prazo').addEventListener('input',()=>{try{localStorage.setItem('canhoto-prazo',$('prazo').value)}catch(e){}B&&calc()});
+document.querySelector('.quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b||!B)return;const last=B.D[B.D.length-1],q=b.dataset.q;
+  $('de').value=q==='all'?B.D[0]:q==='mes'?last.slice(0,8)+'01':iso(dn(last)-29);if($('de').value<B.D[0])$('de').value=B.D[0];$('ate').value=last;calc()});
+$('rank').addEventListener('click',e=>{const b=e.target.closest('.go');if(!b)return;st.sel=+b.dataset.t;st.q='';$('q').value='';st.lim=200;$('msgBox').style.display='none';
+  st.chip=V.T.find(x=>x.i===st.sel).venc?'venc':'all';render();$('cobranca').scrollIntoView({behavior:'smooth'})});
+const th=document.querySelector('.rank thead');
+th.addEventListener('click',e=>{const h=e.target.closest('th[data-s]');if(!h)return;const s=h.dataset.s;st.dir=st.sort===s?-st.dir:(s==='t'?1:-1);st.sort=s;render()});
+th.addEventListener('keydown',e=>{if(e.key==='Enter')e.target.click()});
+$('chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;st.chip=c.dataset.c;st.lim=200;renderCob()});
+$('q').addEventListener('input',e=>{st.q=e.target.value;st.lim=200;renderCob()});
+$('more').addEventListener('click',e=>{if(e.target.id==='mais'){st.lim+=500;renderCob()}});
+$('cpMsg').addEventListener('click',()=>show(msgText()));
+$('cpTsv').addEventListener('click',()=>show(tsv(),'Cole no Excel ou no Google Sheets.'));
+$('cpNow').addEventListener('click',()=>copy($('msg').value));
+$('cpResumo').addEventListener('click',()=>{if(st.sel===null){st.sel=[...V.T].sort((a,b)=>b.pend-a.pend)[0].i;render()}show(resumo(),'Resumo de todas as transportadoras.');$('cobranca').scrollIntoView({behavior:'smooth'})});
+$('upBtn').addEventListener('click',()=>$('up').click());
+const links=[...document.querySelectorAll('.side a')];
+links.forEach(a=>a.addEventListener('click',()=>{links.forEach(x=>x.classList.toggle('on',x===a))}));
+
+function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(new Error('não foi possível carregar o leitor de Excel'));document.head.appendChild(s)})}
+async function readFile(f){
+  if(/\.csv$/i.test(f.name))return parseCSV(await f.text());
+  await loadXLSX();const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:true})}
+$('up').addEventListener('change',async e=>{
+  const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+  $('status').textContent='Lendo '+fs.map(f=>f.name).join(' e ')+'…';$('resumo').scrollIntoView({behavior:'smooth'});
+  try{let nfR=null,edR=null;
+    for(const f of fs){const rows=await readFile(f);const h=new Set(Object.keys(rows[0]||{}).map(normK));
+      if(h.has('STATUS IMAGEM')||h.has('ORIGEM CAPTURA')||h.has('CHAVE NFE'))edR=rows;else if(h.has('STATUS DIGITALIZACAO')&&h.has('NUMERO NF'))nfR=rows}
+    if(!nfR||!edR){$('status').textContent='Selecione os dois arquivos juntos: o relatório de NFs emitidas (com a coluna STATUS DIGITALIZACAO) e o export do EasyDoc (com STATUS IMAGEM). '+(nfR?'Faltou o EasyDoc.':edR?'Faltou o relatório de NFs.':'Nenhum dos dois foi reconhecido.');return}
+    const base=build(nfR,edR),em=new Date().toISOString(),arq=fs.map(f=>f.name);
+    $('status').textContent='Salvando a base para todos…';
+    const {error}=await SBC.from('docs').upsert({path:'canhotos/base',data:{base,por:U.usuario,em,arquivos:arq},updated_at:em});
+    if(error){load(base,'Arquivos lidos, mas NÃO foram salvos no banco ('+(error.message||error.code)+'). Só você está vendo esta versão');return}
+    load(base,'Base atualizada agora por '+U.usuario+' e salva para todos ('+arq.join(', ')+')')}
+  catch(err){$('status').textContent='Não consegui ler os arquivos: '+err.message}});
+
+const CFG=(window.NX_CONFIG||{}).supabase||{};let SBC=null,U=null;
+const fmtEm=t=>{const d=new Date(t);return d.toLocaleDateString('pt-BR')+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
+function tela(id){for(const x of ['boot','login','app'])$(x).hidden=x!==id}
+async function carregar(){
+  const {data,error}=await SBC.from('docs').select('data').eq('path','canhotos/base').maybeSingle();
+  if(error){$('lead').textContent='Não consegui ler a base de canhotos ('+(error.message||error.code)+').';return}
+  if(!data){$('lead').textContent=U.editor?'Nenhuma base enviada ainda. Clique em “⬆ Atualizar dados” e selecione o relatório de NFs e o export do EasyDoc.':'Nenhuma base enviada ainda. Peça a quem atualiza os canhotos para enviar os arquivos.';return}
+  const d=data.data;load(d.base,'Base enviada por '+d.por+' em '+fmtEm(d.em)+(d.arquivos?' ('+d.arquivos.join(', ')+')':''))}
+async function entrar(){
+  const {data:{session}}=await SBC.auth.getSession();
+  if(!session){tela('login');$('lu').focus();return}
+  const {data:ac}=await SBC.from('acessos').select('usuario').eq('user_id',session.user.id).maybeSingle();
+  const {data:cp,error}=ac?await SBC.from('canhotos_acesso').select('editor').eq('usuario',ac.usuario).maybeSingle():{data:null};
+  if(!cp){await SBC.auth.signOut();tela('login');$('lmsg').textContent=error?'Não consegui conferir o acesso ('+(error.message||error.code)+').':'Este usuário não tem acesso à gestão de canhotos.';return}
+  U={usuario:ac.usuario,editor:!!cp.editor};
+  $('who').innerHTML='Conectado como <b>'+esc(U.usuario)+'</b>';$('upBtn').hidden=!U.editor;
+  tela('app');carregar()}
+$('lform').addEventListener('submit',async e=>{e.preventDefault();$('lmsg').textContent='Entrando…';
+  const u=$('lu').value.trim().toLowerCase(),email=u.includes('@')?u:u+'@'+(CFG.dominio||'torre-nexxa.com');
+  const {error}=await SBC.auth.signInWithPassword({email,password:$('ls').value});
+  if(error){$('lmsg').textContent='Usuário ou senha incorretos.';$('ls').value='';return}
+  $('lmsg').textContent='';entrar()});
+$('sair').addEventListener('click',async()=>{try{await SBC.auth.signOut()}finally{location.reload()}});
+if(!window.supabase||!CFG.url){$('boot').textContent='Não foi possível conectar ao banco da Torre.'}
+else{SBC=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true}});entrar().catch(e=>{$('boot').textContent='Erro ao conectar: '+e.message})}
+}
+</script>
+</body></html>
