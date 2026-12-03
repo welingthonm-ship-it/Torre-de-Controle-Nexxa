@@ -55,7 +55,7 @@
     async docs() {
       const out = new Map(); let de = 0;
       for (;;) {
-        const {data, error} = await client.from('docs').select('path,data').not('path', 'like', 'logs/%').order('path').range(de, de + 999);
+        const {data, error} = await client.from('docs').select('path,data').not('path', 'like', 'logs/%').not('path', 'like', 'canhotos/%').order('path').range(de, de + 999);
         if (error) throw error;
         data.forEach((r) => out.set(r.path, r.data));
         if (data.length < 1000) break; de += 1000;
