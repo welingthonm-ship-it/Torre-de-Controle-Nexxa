@@ -35,6 +35,20 @@ window.nxTransform = (function () {
     for (var j = 0; j < cs.length; j++) { var c2 = cs[j]; if (!c2) continue; if (TOL.por_rede && TOL.por_rede[c2] != null) return +TOL.por_rede[c2]; }
     return TOL.padrao != null ? +TOL.padrao : TOLERANCIA_MIN;
   }
+  // Transportadoras unificadas: o relatório traz a mesma empresa com nomes diferentes (nome cortado em 20 letras).
+  // Salomão e Samuel Transporte passa a contar como Francisco Salomão Gomes e Alencar Ltda.
+  var TRANSP_UNIFICA = [[/^SALOMAO E SAMUEL/, 'FRANCISCO SALOMAO GO']];
+  function unificaTransp(t) {
+    var k = String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+    for (var i = 0; i < TRANSP_UNIFICA.length; i++) if (TRANSP_UNIFICA[i][0].test(k)) return TRANSP_UNIFICA[i][1];
+    return t;
+  }
+  function unificaTabelas(out) {
+    Object.keys(out).forEach(function (k) {
+      if (!Array.isArray(out[k])) return;
+      out[k] = out[k].map(function (r) { if (!r || !r.transportadora) return r; var n = unificaTransp(r.transportadora); return n === r.transportadora ? r : Object.assign({}, r, { transportadora: n }); });
+    });
+  }
   // Motivos de alerta que não contam como atraso: a entrega é considerada na janela.
   var NAO_CONSIDERAR = { manifestacao: 1, clima: 1 };
   // Dia-alvo da entrega: o dia da chegada planejada; se o roteirizador previu chegar mais de 1 h depois do fim
@@ -156,7 +170,7 @@ window.nxTransform = (function () {
       var jOrig = ji && jf ? ji + '–' + jf : '', jCorr = corrJanela(jOrig); if (jCorr !== jOrig) { ji = '06:00'; jf = '08:00'; }
       out.push({
         data: data, codigo: codigo, cliente: s(g(row, 'Nome Cliente')), grupo: s(g(row, 'ID Tipo Cliente')), endereco: s(g(row, 'Endereço')), bairro: s(g(row, 'Bairro')),
-        cidade: s(g(row, 'Cidade')), uf: s(g(row, 'Estado')), lat: ll[0], lon: ll[1], rota: rota, transportadora: s(g(row, 'Nome Transportadora')),
+        cidade: s(g(row, 'Cidade')), uf: s(g(row, 'Estado')), lat: ll[0], lon: ll[1], rota: rota, transportadora: unificaTransp(s(g(row, 'Nome Transportadora'))),
         deposito: s(g(row, 'Nome Depósito')), placa: s(g(row, 'Placa')), motorista: s(g(row, 'Nome Motorista')), seq_planejada: sp, seq_realizada: int(g(row, 'Sequência Entrega Realizado')),
         status_rota: s(g(row, 'Status Rota')), entregue: ent, carregamento: isoDt(g(row, 'Carregamento Rota')), saida_prevista: isoDt(g(row, 'Início Rota Planejado')), saida_cd: saida,
         chegada_prevista: isoDt(g(row, 'Chegada Cliente Planejado')), chegada_real: cheg,
@@ -311,9 +325,10 @@ window.nxTransform = (function () {
     var D = derive(E), out = { entregas_cliente: allE, clientes: clientes(allE) };
     Object.keys(D).forEach(function (k) { out[k] = merge((oldDerived && oldDerived[k]) || [], D[k]); });
     var dias = Array.from(new Set(E.map(function (r) { return r.data; }))).sort();
+    unificaTabelas(out);
     refreshSla(out);
     var al = annotate(out, alertas);
     return { tables: out, novas: E.length, dias: dias, cols: COLS, csv: csv, alertas: al };
   }
-  return { setTol: function (t) { TOL = t || null; }, tolDe: tolDe, build: build, annotate: annotate, aplicaSla: aplicaSla, refreshSla: refreshSla, slaJanela: slaJanela, entregas: entregas, derive: derive, clientes: clientes, COLS: COLS, csv: csv };
+  return { unificaTransp: unificaTransp, setTol: function (t) { TOL = t || null; }, tolDe: tolDe, build: build, annotate: annotate, aplicaSla: aplicaSla, refreshSla: refreshSla, slaJanela: slaJanela, entregas: entregas, derive: derive, clientes: clientes, COLS: COLS, csv: csv };
 })();
