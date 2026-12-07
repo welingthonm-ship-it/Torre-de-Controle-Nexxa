@@ -607,3 +607,5 @@ td.nx-pop-atr{color:#B42318;font-weight:700}
 .nx-of-l li b{display:inline-block;min-width:48px;font-variant-numeric:tabular-nums;color:#b42318}
 .nx-of-l li.nx-of-ok b{color:#1f7a44}
 .nx-nj-ok{background:rgba(31,122,68,.16)}
+.nx-var-xmsg{margin-left:10px;font-size:13px;color:#b42318}
+.nx-var-xmsg:empty{display:none}

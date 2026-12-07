@@ -343,7 +343,7 @@ TC.varXlsTransp = (nomes) => {
 const c = TC.varCalc(); if (!c) return null;
 const C = TC.varCfg, mesN = TC.varMesNome(c.mes), ano = c.mes.slice(0, 4), f = (x) => (x === null || x === undefined ? '' : x / 100);
 const nb = (x) => String(x).replace('.', ',');
-const regra = 'Gatilho: uso do app ≥ ' + nb(C.meta_app) + '% · Sem atraso ≥ ' + nb(C.meta_janela) + '% (peso ' + nb(C.peso_janela) + '%) · Ocorrências culpa do transportador ≤ ' + nb(C.lim_oc) + '% (peso ' + nb(C.peso_oc) + '%; tipos: ' + Array.from(new Set(['Falta'].concat(C.tipos || []))).join(', ') + ') · Bônus máximo ' + nb(C.pct_frete) + '% sobre o frete' + ' · Faixas (frota): produtividade ' + TC.varFx().prod.map((x) => x.min + '+ cargas ' + nb(w.prod * x.f) + '%').join(', ') + '; sem atraso ' + TC.varFx().jan.map((x) => '≥' + x.min + '% ' + nb(w.jan * x.f) + '%').join(', ') + '; ocorrências ' + TC.varFx().oc.map((x) => '≤' + x.max + '% ' + nb(w.oc * x.f) + '%').join(', ') + ' · Faixas: sem atraso ' + TC.varFx().jan.map((x) => '≥' + x.min + '% ' + nb(C.peso_janela * x.f) + '%').join(', ') + '; ocorrências ' + TC.varFx().oc.map((x) => '≤' + x.max + '% ' + nb(C.peso_oc * x.f) + '%').join(', ');
+const regra = 'Gatilho: uso do app ≥ ' + nb(C.meta_app) + '% · Sem atraso ≥ ' + nb(C.meta_janela) + '% (peso ' + nb(C.peso_janela) + '%) · Ocorrências culpa do transportador ≤ ' + nb(C.lim_oc) + '% (peso ' + nb(C.peso_oc) + '%; tipos: ' + Array.from(new Set(['Falta'].concat(C.tipos || []))).join(', ') + ') · Bônus máximo ' + nb(C.pct_frete) + '% sobre o frete' + ' · Faixas: sem atraso ' + TC.varFx().jan.map((x) => '≥' + x.min + '% ' + nb(C.peso_janela * x.f) + '%').join(', ') + '; ocorrências ' + TC.varFx().oc.map((x) => '≤' + x.max + '% ' + nb(C.peso_oc * x.f) + '%').join(', ');
 const obsP = 'O bônus é pago individualmente a cada motorista. A linha da transportadora é a média ponderada pelas entregas de cada motorista.';
 const quando = 'Apurado pelo portal Torre de Controle em ' + new Date().toLocaleString('pt-BR');
 const hT = ['Transportadora', 'Entregas', 'Motoristas', 'Uso do app', 'Motoristas com bônus', 'Sem atraso', 'Ocorrências (qtd)', 'Ocorrências (%)', '% atingido (ponderado)', 'Bônus ponderado sobre o frete'].map((v) => ({v, s: 'h'}));
@@ -362,16 +362,21 @@ const usados = {};
 ts.forEach((t) => { const fl = folha(t); let n = String(t.nome).replace(/[\\/?*[\]:]/g, ' ').slice(0, 28).trim() || 'Transportadora'; while (usados[n.toUpperCase()]) n = n.slice(0, 26) + ' ' + (Object.keys(usados).length + 1); usados[n.toUpperCase()] = 1; fl.name = n; sheets.push(fl); });
 return {blob: TC.xlsx(sheets), mesN};
 };
+TC.varXMsg = window.__nxVarXMsg = window.__nxVarXMsg || {t: '', f: ''};
+const xErro = (e) => { const c = e && e.code; return c === 'declined' ? 'Download cancelado.' : c === 'extension_not_enabled' || c === 'rejected_extension' ? 'Esta visualização não permite baixar arquivos Excel. Abra o portal pelo site para baixar.' : c === 'rate_limited' ? 'Já há um download aguardando confirmação.' : c === 'unavailable' || c === 'not_granted' ? 'Download indisponível nesta visualização. Abra o portal pelo site para baixar.' : 'Não foi possível gerar o Excel' + (e && e.message ? ': ' + e.message : '') + '.'; };
+const xMsg = (k, t) => { TC.varXMsg[k] = t; dash.draw('varXlsMsg'); };
+dash.draw('varXlsMsg', (el) => { el.textContent = TC.varXMsg[el.dataset.k] || ''; });
 TC.varBaixar = async (nomes, btn) => {
 const dl = await (window.claude && window.claude.use ? window.claude.use('downloads').catch(() => null) : null);
-if (!dl) { if (btn) btn.title = 'Download indisponível nesta visualização'; return; }
-const c = TC.varCalc(); if (!c) return;
+if (!dl) { xMsg('t', 'Download indisponível nesta visualização. Abra o portal pelo site para baixar.'); return; }
+const c = TC.varCalc(); if (!c) { xMsg('t', 'Os dados ainda estão carregando. Tente de novo em instantes.'); return; }
 const lista = nomes && nomes.length ? nomes : null;
-const x = TC.varXlsTransp(lista); if (!x) return;
+let x = null; try { x = TC.varXlsTransp(lista); } catch (e) { console.error(e); xMsg('t', xErro(e)); return; } if (!x) return;
+xMsg('t', 'Gerando o arquivo…');
 const so = lista && lista.length === 1 ? lista[0] + ' ' : '';
 const nome = ('Variavel Transportadoras ' + so + x.mesN + '.xlsx').replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ');
 if (btn) btn.disabled = true;
-try { await dl.save({filename: nome, data: x.blob}); } catch (e) { if (btn) btn.title = e && e.code === 'declined' ? 'Download cancelado' : 'Não foi possível baixar'; }
+try { await dl.save({filename: nome, data: x.blob}); xMsg('t', ''); } catch (e) { console.error(e); xMsg('t', xErro(e)); }
 if (btn) btn.disabled = false;
 };
 TC.varSel = window.__nxVarSel = window.__nxVarSel || new Set();
@@ -446,11 +451,13 @@ return {blob: TC.xlsx([{name: 'Apuração Frota ' + mesN, rows: ap, widths: [28,
 };
 TC.varBaixarFrota = async (btn) => {
 const dl = await (window.claude && window.claude.use ? window.claude.use('downloads').catch(() => null) : null);
-if (!dl) return;
-const x = TC.varXlsFrota(Array.from(TC.varSelF)); if (!x) return;
+if (!dl) { xMsg('f', 'Download indisponível nesta visualização. Abra o portal pelo site para baixar.'); return; }
+if (!TC.varCalc()) { xMsg('f', 'Os dados ainda estão carregando. Tente de novo em instantes.'); return; }
+let x = null; try { x = TC.varXlsFrota(Array.from(TC.varSelF)); } catch (e) { console.error(e); xMsg('f', xErro(e)); return; } if (!x) return;
+xMsg('f', 'Gerando o arquivo…');
 const nome = ('Variavel Frota ' + (x.ms.length === 1 && TC.varSelF.size === 1 ? x.ms[0].nome + ' ' : '') + x.mesN + '.xlsx').replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ');
 if (btn) btn.disabled = true;
-try { await dl.save({filename: nome, data: x.blob}); } catch (e) { if (btn) btn.title = e && e.code === 'declined' ? 'Download cancelado' : 'Não foi possível baixar'; }
+try { await dl.save({filename: nome, data: x.blob}); xMsg('f', ''); } catch (e) { console.error(e); xMsg('f', xErro(e)); }
 if (btn) btn.disabled = false;
 };
 document.querySelectorAll('#var-xls-baixar-f').forEach((b) => { b.onclick = () => TC.varBaixarFrota(b); });
