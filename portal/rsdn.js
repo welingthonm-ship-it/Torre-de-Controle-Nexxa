@@ -1,8 +1,12 @@
-// Resumo do dia: entregas realizadas por prazo (D+0, D+1, D+2, D+3 ou mais) = dias entre a data da carga e a chegada no cliente.
+// Resumo do dia: entregas realizadas por prazo (D+0, D+1, D+2, D+3 ou mais) = dias entre a data de entrega planejada e a chegada no cliente.
+// A data planejada é a de entrega do pedido (não a da carga): carga expedida num dia com entregas planejadas para os dias seguintes conta a partir do dia planejado.
 (() => {
 const F = TC.rsF;
 const p2 = (n) => String(n).padStart(2, '0');
 const dias = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000);
+// data de entrega planejada do pedido (chegada prevista do roteirizador, ajustada para o dia da janela); sem ela, a data da carga
+TC.dnPlan = (r) => { const a = TC.alvoData ? TC.alvoData(r) : null; return /^\d{4}-\d\d-\d\d$/.test(a || '') ? a : r.data; };
+TC.dnN = (r, ch) => Math.max(0, dias(TC.dnPlan(r), String(ch).slice(0, 10)));
 TC.rsDn = () => {
   const c = TC.rsCalc ? TC.rsCalc() : null; if (!c) return null;
   const o = {tot: 0, d: [0, 0, 0, 0]};
@@ -10,7 +14,7 @@ TC.rsDn = () => {
     if (!TC.isEnt(r)) return;
     const bx = TC.bxDe ? TC.bxDe(r) : null, ch = String(r.chegada_real || (bx && bx.entregue_em) || '').slice(0, 10);
     if (!/^\d{4}-\d\d-\d\d$/.test(ch)) return;
-    const n = Math.max(0, dias(r.data, ch)); o.d[Math.min(3, n)]++; o.tot++;
+    const n = TC.dnN(r, ch); o.d[Math.min(3, n)]++; o.tot++;
   });
   return o;
 };
@@ -42,10 +46,10 @@ TC.rsPopTipos = {
   sla: {t: 'Fora do SLA janela', d: 'Entregas com SLA janela NÃO (chegaram depois do fim da janela + tolerância T.L do cliente).', f: (r) => r.sla_janela === 'NÃO'},
   ontime: {t: 'Fora do On Time', d: 'Entregas realizadas depois do horário final da janela.', f: (r) => r.on_time === 'NÃO'},
   otif: {t: 'Fora do OTIF', d: 'Entregas fora do prazo ou com ocorrência.', f: (r) => r.otif === 'NÃO'},
-  d0: {t: 'Entregues em D+0', d: 'Chegaram no mesmo dia da carga.', f: (r) => TC.isEnt(r) && chegou(r) && dias(r.data, chegou(r).slice(0, 10)) <= 0},
-  d1: {t: 'Entregues em D+1 (24 h)', d: 'Chegaram 1 dia depois da carga.', f: (r) => TC.isEnt(r) && chegou(r) && dias(r.data, chegou(r).slice(0, 10)) === 1},
-  d2: {t: 'Entregues em D+2 (48 h)', d: 'Chegaram 2 dias depois da carga.', f: (r) => TC.isEnt(r) && chegou(r) && dias(r.data, chegou(r).slice(0, 10)) === 2},
-  d3: {t: 'Entregues em D+3 (acima de 48 h)', d: 'Chegaram 3 ou mais dias depois da carga.', f: (r) => TC.isEnt(r) && chegou(r) && dias(r.data, chegou(r).slice(0, 10)) >= 3}
+  d0: {t: 'Entregues em D+0', d: 'Chegaram no dia de entrega planejado (ou antes).', f: (r) => TC.isEnt(r) && chegou(r) && TC.dnN(r, chegou(r)) === 0},
+  d1: {t: 'Entregues em D+1 (24 h)', d: 'Chegaram 1 dia depois da data de entrega planejada.', f: (r) => TC.isEnt(r) && chegou(r) && TC.dnN(r, chegou(r)) === 1},
+  d2: {t: 'Entregues em D+2 (48 h)', d: 'Chegaram 2 dias depois da data de entrega planejada.', f: (r) => TC.isEnt(r) && chegou(r) && TC.dnN(r, chegou(r)) === 2},
+  d3: {t: 'Entregues em D+3 (acima de 48 h)', d: 'Chegaram 3 ou mais dias depois da data de entrega planejada.', f: (r) => TC.isEnt(r) && chegou(r) && TC.dnN(r, chegou(r)) >= 3}
 };
 TC.rsPop = W.__nxRsPop || null;
 TC.rsPopAbrir = (k) => { TC.rsPop = W.__nxRsPop = {k, q: ''}; document.querySelectorAll('#rs-pop').forEach((m) => { m.hidden = false; }); dash.draw('rsPopBox'); };
