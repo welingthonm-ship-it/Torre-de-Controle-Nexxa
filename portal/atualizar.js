@@ -234,7 +234,35 @@ window.nxTransform = (function () {
     for (var i = 0; i < TRANSP_UNIFICA.length; i++) if (TRANSP_UNIFICA[i][0].test(k)) return TRANSP_UNIFICA[i][1];
     return t;
   }
+  // Transportadora correta de cada motorista (planilha de controle de motoristas, em config/motoristas):
+  // pelo nome do motorista; sem nome conhecido, pela placa. Vale para todo o histórico a cada envio.
+  var MOT = null, MOTFL = null;
+  function nMot(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim(); }
+  function setMot(m) {
+    MOT = m || null; MOTFL = null;
+    if (!MOT || !MOT.por_nome) return;
+    var fl = {};
+    Object.keys(MOT.por_nome).forEach(function (k) { var w = k.split(' '); if (w.length < 2) return; var c = w[0] + ' ' + w[w.length - 1]; fl[c] = fl[c] === undefined ? MOT.por_nome[k] : (fl[c] === MOT.por_nome[k] ? fl[c] : null); });
+    MOTFL = fl;
+  }
+  function transpMotorista(r) {
+    if (!MOT) return null;
+    var k = nMot(r.motorista), t = k && MOT.por_nome ? MOT.por_nome[k] : null;
+    if (!t && k && MOTFL) { var w = k.split(' '); if (w.length >= 2) t = MOTFL[w[0] + ' ' + w[w.length - 1]] || null; }
+    if (!t && r.placa && MOT.por_placa) t = MOT.por_placa[nMot(r.placa).replace(/[^A-Z0-9]/g, '')] || null;
+    return t;
+  }
+  function corrigeTransp(rows) {
+    return rows.map(function (r) { var t = transpMotorista(r); return t && t !== r.transportadora ? Object.assign({}, r, { transportadora: t }) : r; });
+  }
   function unificaTabelas(out) {
+    // rotas e pendentes seguem a transportadora das entregas da mesma rota
+    var porRota = {};
+    (out.entregas_cliente || []).forEach(function (r) { porRota[r.data + '|' + r.rota] = r.transportadora; });
+    ['rotas_dia', 'pendentes'].forEach(function (k) {
+      if (!Array.isArray(out[k])) return;
+      out[k] = out[k].map(function (r) { var t = porRota[r.data + '|' + r.rota]; return t && t !== r.transportadora ? Object.assign({}, r, { transportadora: t }) : r; });
+    });
     Object.keys(out).forEach(function (k) {
       if (!Array.isArray(out[k])) return;
       out[k] = out[k].map(function (r) { if (!r || !r.transportadora) return r; var n = unificaTransp(r.transportadora); return n === r.transportadora ? r : Object.assign({}, r, { transportadora: n }); });
@@ -509,9 +537,9 @@ window.nxTransform = (function () {
   }
 
   function build(grid, oldEntregas, oldDerived, alertas) {
-    var E = baixaManual(entregas(grid), alertas);
+    var E = baixaManual(corrigeTransp(entregas(grid)), alertas);
     var gmap = {}; E.forEach(function (r) { if (r.grupo) gmap[r.codigo] = r.grupo; });
-    var oldE = baixaManual(oldEntregas || [], alertas).map(function (r) { return r.grupo || !gmap[r.codigo] ? r : Object.assign({}, r, { grupo: gmap[r.codigo] }); });
+    var oldE = baixaManual(corrigeTransp(oldEntregas || []), alertas).map(function (r) { return r.grupo || !gmap[r.codigo] ? r : Object.assign({}, r, { grupo: gmap[r.codigo] }); });
     var allE = naoConsidera(merge(oldE, E).map(aplicaSla), alertas);
     var D = derive(E), out = { entregas_cliente: allE, clientes: clientes(allE) };
     Object.keys(D).forEach(function (k) { out[k] = merge((oldDerived && oldDerived[k]) || [], D[k]); });
@@ -521,7 +549,7 @@ window.nxTransform = (function () {
     var al = annotate(out, alertas);
     return { tables: out, novas: E.length, dias: dias, cols: COLS, csv: csv, alertas: al };
   }
-  return { unificaTransp: unificaTransp, setTol: function (t) { TOL = t || null; }, tolDe: tolDe, build: build, annotate: annotate, aplicaSla: aplicaSla, refreshSla: refreshSla, slaJanela: slaJanela, entregas: entregas, derive: derive, clientes: clientes, COLS: COLS, csv: csv };
+  return { setMot: setMot, transpMotorista: transpMotorista, unificaTransp: unificaTransp, setTol: function (t) { TOL = t || null; }, tolDe: tolDe, build: build, annotate: annotate, aplicaSla: aplicaSla, refreshSla: refreshSla, slaJanela: slaJanela, entregas: entregas, derive: derive, clientes: clientes, COLS: COLS, csv: csv };
 })();
 // Aba "Atualizar dados": lê o relatório no navegador, mostra a prévia e publica as tabelas do portal.
 window.NXU = (function () {
@@ -539,6 +567,13 @@ window.NXU = (function () {
     var snap = await db.collection('alertas').get(), m = {};
     snap.docs.forEach(function (d) { var a = d.data(); if (!a || !a.data || !a.rota) return; if (a.escopo === 'baixa') { (a.ids || []).forEach(function (id) { m['bx:' + a.data + '|' + a.rota + '|' + id] = a; }); return; } if (a.escopo === 'clientes') { (a.ids || []).forEach(function (id) { var k = 'id:' + a.data + '|' + a.rota + '|' + id; if (!m[k] || String(a.em || '') > String(m[k].em || '')) m[k] = a; }); } else m[a.data + '|' + a.rota] = a; });
     return m;
+  }
+
+  // Transportadora correta de cada motorista (planilha de controle de motoristas).
+  async function motoristas() {
+    var db = await use('db'); if (!db) return null;
+    var d = await db.doc('config/motoristas').get();
+    return d.exists ? d.data() : null;
   }
 
   // Tolerância T.L por cliente (rede + UF) para o SLA janela.
@@ -567,10 +602,11 @@ window.NXU = (function () {
     U.set({ st: 'reading', file: file, res: null, err: '', done: null });
     file.arrayBuffer().then(function (buf) { return window.nxXls.read(buf); }).then(function (grid) {
       U.grid = grid;
-      return Promise.all([waitData(IDS.slice(0, 5), 60000), alertas().catch(function () { return {}; }), tolerancias().catch(function () { return null; })]).then(function (both) {
+      return Promise.all([waitData(IDS.slice(0, 5), 60000), alertas().catch(function () { return {}; }), tolerancias().catch(function () { return null; }), motoristas().catch(function () { return null; })]).then(function (both) {
         var d = both[0];
         var old = { resumo_dia: d[0], rotas_dia: d[1], ocorrencias_dia: d[2], pendentes: d[3] };
         window.nxTransform.setTol(both[2]);
+        window.nxTransform.setMot(both[3]);
         var res = window.nxTransform.build(grid, d[4], old, both[1]);
         var antes = {}; d[0].forEach(function (r) { antes[r.data] = r; });
         var depois = {}; res.tables.resumo_dia.forEach(function (r) { depois[r.data] = r; });

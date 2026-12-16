@@ -43,7 +43,35 @@ window.nxTransform = (function () {
     for (var i = 0; i < TRANSP_UNIFICA.length; i++) if (TRANSP_UNIFICA[i][0].test(k)) return TRANSP_UNIFICA[i][1];
     return t;
   }
+  // Transportadora correta de cada motorista (planilha de controle de motoristas, em config/motoristas):
+  // pelo nome do motorista; sem nome conhecido, pela placa. Vale para todo o histórico a cada envio.
+  var MOT = null, MOTFL = null;
+  function nMot(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim(); }
+  function setMot(m) {
+    MOT = m || null; MOTFL = null;
+    if (!MOT || !MOT.por_nome) return;
+    var fl = {};
+    Object.keys(MOT.por_nome).forEach(function (k) { var w = k.split(' '); if (w.length < 2) return; var c = w[0] + ' ' + w[w.length - 1]; fl[c] = fl[c] === undefined ? MOT.por_nome[k] : (fl[c] === MOT.por_nome[k] ? fl[c] : null); });
+    MOTFL = fl;
+  }
+  function transpMotorista(r) {
+    if (!MOT) return null;
+    var k = nMot(r.motorista), t = k && MOT.por_nome ? MOT.por_nome[k] : null;
+    if (!t && k && MOTFL) { var w = k.split(' '); if (w.length >= 2) t = MOTFL[w[0] + ' ' + w[w.length - 1]] || null; }
+    if (!t && r.placa && MOT.por_placa) t = MOT.por_placa[nMot(r.placa).replace(/[^A-Z0-9]/g, '')] || null;
+    return t;
+  }
+  function corrigeTransp(rows) {
+    return rows.map(function (r) { var t = transpMotorista(r); return t && t !== r.transportadora ? Object.assign({}, r, { transportadora: t }) : r; });
+  }
   function unificaTabelas(out) {
+    // rotas e pendentes seguem a transportadora das entregas da mesma rota
+    var porRota = {};
+    (out.entregas_cliente || []).forEach(function (r) { porRota[r.data + '|' + r.rota] = r.transportadora; });
+    ['rotas_dia', 'pendentes'].forEach(function (k) {
+      if (!Array.isArray(out[k])) return;
+      out[k] = out[k].map(function (r) { var t = porRota[r.data + '|' + r.rota]; return t && t !== r.transportadora ? Object.assign({}, r, { transportadora: t }) : r; });
+    });
     Object.keys(out).forEach(function (k) {
       if (!Array.isArray(out[k])) return;
       out[k] = out[k].map(function (r) { if (!r || !r.transportadora) return r; var n = unificaTransp(r.transportadora); return n === r.transportadora ? r : Object.assign({}, r, { transportadora: n }); });
@@ -318,9 +346,9 @@ window.nxTransform = (function () {
   }
 
   function build(grid, oldEntregas, oldDerived, alertas) {
-    var E = baixaManual(entregas(grid), alertas);
+    var E = baixaManual(corrigeTransp(entregas(grid)), alertas);
     var gmap = {}; E.forEach(function (r) { if (r.grupo) gmap[r.codigo] = r.grupo; });
-    var oldE = baixaManual(oldEntregas || [], alertas).map(function (r) { return r.grupo || !gmap[r.codigo] ? r : Object.assign({}, r, { grupo: gmap[r.codigo] }); });
+    var oldE = baixaManual(corrigeTransp(oldEntregas || []), alertas).map(function (r) { return r.grupo || !gmap[r.codigo] ? r : Object.assign({}, r, { grupo: gmap[r.codigo] }); });
     var allE = naoConsidera(merge(oldE, E).map(aplicaSla), alertas);
     var D = derive(E), out = { entregas_cliente: allE, clientes: clientes(allE) };
     Object.keys(D).forEach(function (k) { out[k] = merge((oldDerived && oldDerived[k]) || [], D[k]); });
@@ -330,5 +358,5 @@ window.nxTransform = (function () {
     var al = annotate(out, alertas);
     return { tables: out, novas: E.length, dias: dias, cols: COLS, csv: csv, alertas: al };
   }
-  return { unificaTransp: unificaTransp, setTol: function (t) { TOL = t || null; }, tolDe: tolDe, build: build, annotate: annotate, aplicaSla: aplicaSla, refreshSla: refreshSla, slaJanela: slaJanela, entregas: entregas, derive: derive, clientes: clientes, COLS: COLS, csv: csv };
+  return { setMot: setMot, transpMotorista: transpMotorista, unificaTransp: unificaTransp, setTol: function (t) { TOL = t || null; }, tolDe: tolDe, build: build, annotate: annotate, aplicaSla: aplicaSla, refreshSla: refreshSla, slaJanela: slaJanela, entregas: entregas, derive: derive, clientes: clientes, COLS: COLS, csv: csv };
 })();
