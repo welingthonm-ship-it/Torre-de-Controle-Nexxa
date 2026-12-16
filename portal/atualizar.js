@@ -236,7 +236,7 @@ window.nxTransform = (function () {
     return t;
   }
   // Transportadora correta de cada motorista (planilha de controle de motoristas, em config/motoristas):
-  // pelo nome do motorista; sem nome conhecido, pela placa. Vale para todo o histórico a cada envio.
+  // pela placa do veículo; sem placa conhecida, pelo nome do motorista. Vale para todo o histórico a cada envio.
   var MOT = null, MOTFL = null;
   function nMot(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim(); }
   function setMot(m) {
@@ -248,9 +248,12 @@ window.nxTransform = (function () {
   }
   function transpMotorista(r) {
     if (!MOT) return null;
-    var k = nMot(r.motorista), t = k && MOT.por_nome ? MOT.por_nome[k] : null;
+    // 1º a placa (cada placa da planilha pertence a uma transportadora; cavalo e carreta valem separados), depois o nome do motorista
+    var t = null;
+    if (r.placa && MOT.por_placa) String(r.placa).split(/[\/,;]/).some(function (p) { t = MOT.por_placa[nMot(p).replace(/[^A-Z0-9]/g, '')] || null; return !!t; });
+    var k = nMot(r.motorista);
+    if (!t && k && MOT.por_nome) t = MOT.por_nome[k] || null;
     if (!t && k && MOTFL) { var w = k.split(' '); if (w.length >= 2) t = MOTFL[w[0] + ' ' + w[w.length - 1]] || null; }
-    if (!t && r.placa && MOT.por_placa) t = MOT.por_placa[nMot(r.placa).replace(/[^A-Z0-9]/g, '')] || null;
     return t;
   }
   function corrigeTransp(rows) {
