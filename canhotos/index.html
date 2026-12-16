@@ -246,8 +246,16 @@ const ICO={doc:TRUCK+'<rect x="13" y="11" width="15" height="14" rx="1.5" fill="
 let B=null,V=null;const st={sel:null,chip:'venc',q:'',lim:200,sort:'pend',dir:-1};
 try{const p=localStorage.getItem('canhoto-prazo');if(p!==null&&+p>=0)$('prazo').value=p}catch(e){}
 
+// Transportadoras iguais às da Torre de Controle: mesmas unificações (IS Log = SLOG, Comfrio = NFS Food Service,
+// Salomão e Samuel = Francisco Salomão, Zeus com e sem razão completa, P&P/PEP) e espaços duplicados removidos.
+const T_UNIF=[[/^ZEUS TRANSPORTES/,'ZEUS TRANSPORTES E ORG LOGISTICA LTDA'],[/^(I ?S|S) ?LOG TRANSPORTE/,'IS LOG TRANSPORTES LTDA'],[/^SALOMAO E SAMUEL/,'FRANCISCO SALOMAO GOMES ALENCAR LTDA'],[/^FRANCISCO SALOMAO/,'FRANCISCO SALOMAO GOMES ALENCAR LTDA'],[/^COMFRIO FOOD SERVICE/,'NFS FOOD SERVICE LTDA'],[/^NFS FOOD SERVICE/,'NFS FOOD SERVICE LTDA'],[/^(PEP|P ?& ?P) TRANSPORTES/,'P&P TRANSPORTES E CACAMBAS LTDA'],[/^PARTNER (FOR )?LOG/,'PARTNER FOR LOG SOLUCOES LOGISTICAS - P4L LTDA.']];
+function unifT(t){const k=normK(t);for(const [re,n] of T_UNIF)if(re.test(k))return n;return k}
+function unifBase(b){
+  const T=[...new Set(b.T.map(unifT))].sort(),ti=new Map(T.map((v,i)=>[v,i])),de=b.T.map(t=>ti.get(unifT(t)));
+  if(T.length===b.T.length&&b.T.every((t,i)=>t===T[i]))return b;
+  return Object.assign({},b,{T,A:b.A.map(a=>[de[a[0]],a[1],a[2],a[3],a[4]]),P:b.P.map(p=>{const q=p.slice();q[4]=de[p[4]];return q})})}
 function load(base,origem){
-  B=base;B.dn=B.D.map(dn);
+  B=unifBase(base);B.dn=B.D.map(dn);
   for(const id of ['de','ate']){$(id).min=B.D[0];$(id).max=B.D[B.D.length-1]}
   $('de').value=B.D[0];$('ate').value=B.D[B.D.length-1];
   $('emi').innerHTML='<option value="-1">Todos os emissores</option>'+B.E.map((e,i)=>`<option value="${i}">${esc(e)}</option>`).join('');
