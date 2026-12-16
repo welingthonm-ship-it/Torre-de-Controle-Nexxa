@@ -228,7 +228,8 @@ window.nxTransform = (function () {
   }
   // Transportadoras unificadas: o relatório traz a mesma empresa com nomes diferentes (nome cortado em 20 letras).
   // Salomão e Samuel Transporte passa a contar como Francisco Salomão Gomes e Alencar Ltda.
-  var TRANSP_UNIFICA = [[/^SALOMAO E SAMUEL/, 'FRANCISCO SALOMAO GO']];
+  // IS Log e SLOG são a mesma transportadora.
+  var TRANSP_UNIFICA = [[/^SALOMAO E SAMUEL/, 'FRANCISCO SALOMAO GO'], [/^S ?LOG TRANSPORTE/, 'IS LOG TRANSPORTES']];
   function unificaTransp(t) {
     var k = String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
     for (var i = 0; i < TRANSP_UNIFICA.length; i++) if (TRANSP_UNIFICA[i][0].test(k)) return TRANSP_UNIFICA[i][1];
