@@ -102,8 +102,8 @@ TC.rsCliDoc = () => {
   // alertas
   if (als.size) {
     B.push({t: 'h1', s: 'Alertas registrados'});
-    B.push({t: 'table', cols: [{h: 'Data', w: 10}, {h: 'Rota', w: 12}, {h: 'Alerta', w: 30}, {h: 'Observação', w: 38}, {h: 'Entregas', w: 10}],
-      rows: Array.from(als.values()).map((x) => [TC.fdt(x.r.data).slice(0, 5), x.r.rota, TC.alTipos[x.a.tipo] || x.a.tipo, x.a.obs || '—', String(x.n)])});
+    B.push({t: 'table', cols: [{h: 'Data', w: 10}, {h: 'Rota', w: 14}, {h: 'Alerta', w: 64}, {h: 'Entregas', w: 12}],
+      rows: Array.from(als.values()).map((x) => [TC.fdt(x.r.data).slice(0, 5), x.r.rota, TC.alTipos[x.a.tipo] || x.a.tipo, String(x.n)])});
   }
   // resumo por loja: expedição, saída do CD, cidade e entrega realizada ou prevista
   const sit = (r) => (TC.isEnt(r) ? (r.ocorrencia ? 'Entregue c/ ocorrência' : 'Entregue') : r.situacao === 'Devolução total' ? 'Devolução total' : TC.pdCls(r) === 'atr' ? 'Atrasada' : 'Pendente');
