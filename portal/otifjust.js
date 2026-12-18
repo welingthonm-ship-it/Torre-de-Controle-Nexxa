@@ -13,7 +13,7 @@ TC.njLojaMin = 60;    // permanência na loja anterior (min) que atrasa os próx
 // Novos motivos de alerta (lista do arquivo). Os que "não consideram" fazem a entrega contar como na janela.
 Object.assign(TC.alTipos, {
   transito: 'Trânsito – atraso no deslocamento', manifestacao: 'Manifestação – via bloqueada (não conta atraso)', clima: 'Condições climáticas (não conta atraso)',
-  posto_fiscal: 'Parado em posto fiscal – Nexxa (Comfrio)', posto_fiscal_cli: 'Parado em posto fiscal – cliente',
+  posto_fiscal: 'Parado em posto fiscal – Nexxa (Comfrio)', posto_fiscal_cli: 'Parado em posto fiscal – cliente', posto_fiscal_com: 'Parado no posto fiscal – aguardando tratativa do Comercial',
   faturamento: 'Problema com faturamento – Nexxa', faturamento_cli: 'Problema com faturamento – cliente',
   conexao: 'Problema de conexão (T.I)', interface: 'Problema de interface (T.I)', armazem: 'Problema no armazém (logística)',
   atraso_carreg: 'Atraso operacional no carregamento', atraso_separacao: 'Atraso na separação', programacao: 'Atraso na programação',
@@ -28,7 +28,7 @@ TC.njPorAlerta = {
   recusa: M('RESPONSÁVEL RECUSOU PEDIDO', 'CLIENTE', 'Comercial'), ausente: M('RESPONSÁVEL NÃO ESTAVA NO LOCAL PARA RECEBIMENTO', 'CLIENTE', 'Comercial'),
   loja_ant_outra: M('ATRASO CLIENTE – DEMORA NO RECEBIMENTO DOS CLIENTES ANTERIORES', 'CLIENTE', 'Comercial'), loja_ant_mesma: M('ATRASO CLIENTE – DEMORA NO RECEBIMENTO DOS CLIENTES ANTERIORES', 'CLIENTE', 'Comercial'),
   pedido_errado_cli: M('PEDIDO INSERIDO ERRONEAMENTE', 'CLIENTE', 'Comercial'), pedido_errado: M('PEDIDO INSERIDO ERRONEAMENTE', 'NEXXA', 'Comercial'),
-  posto_fiscal: M('POSTO FISCAL (COMFRIO)', 'NEXXA', 'Financeiro'), posto_fiscal_cli: M('POSTO FISCAL (CLIENTE)', 'CLIENTE', 'Comercial'),
+  posto_fiscal: M('POSTO FISCAL (COMFRIO)', 'NEXXA', 'Financeiro'), posto_fiscal_cli: M('POSTO FISCAL (CLIENTE)', 'CLIENTE', 'Comercial'), posto_fiscal_com: M('POSTO FISCAL (AGUARDANDO COMERCIAL)', 'NEXXA', 'Comercial'),
   corte: M('CORTE DE PRODUTO', 'NEXXA', 'Logistica'), captacao: M('CAPTAÇÃO', 'NEXXA', 'Comercial'),
   faturamento: M('PROBLEMA FATURAMENTO', 'NEXXA', 'Transporte'), faturamento_cli: M('PROBLEMA FATURAMENTO', 'CLIENTE', 'Comercial'),
   conexao: M('PROBLEMA DE CONEXÃO', 'NEXXA', 'T.I'), interface: M('PROBLEMA DE INTERFACE', 'NEXXA', 'T.I'), armazem: M('PROBLEMA ARMAZÉM', 'NEXXA', 'Logistica'),
