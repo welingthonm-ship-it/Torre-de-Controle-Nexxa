@@ -233,6 +233,12 @@
         "consulta-carga",
         "historico"
       ]
+    },
+    "shell": {
+      "nome": "Shell Select – rastreio das entregas",
+      "abas": [
+        "avulsas"
+      ]
     }
   }
 }
