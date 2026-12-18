@@ -59,7 +59,11 @@ TC.rsCliDoc = () => {
   if (!F.cli) return null;
   const R = TC.rsRange(), g = dash.data('entregas_cliente'); if (!R || g.status !== 'ok') return null;
   const ok = (r) => (F.cli.t === 'rede' ? r.grupo === F.cli.v : r.codigo === F.cli.v);
-  const rows = g.data.filter((r) => r.data >= R.cDe && r.data <= R.cAte && (!R.eDe || TC.dnPrev(r) >= R.eDe) && (!R.eAte || TC.dnPrev(r) <= R.eAte) && ok(r));
+  const rows0 = g.data.filter((r) => r.data >= R.cDe && r.data <= R.cAte && (!R.eDe || TC.dnPrev(r) >= R.eDe) && (!R.eAte || TC.dnPrev(r) <= R.eAte) && ok(r));
+  // opção: somar as entregas ainda pendentes das cargas dos 3 dias anteriores ao período (do período, todos os status)
+  const p3 = !!(document.getElementById('rs-cli-pend3') || {}).checked, iniP = (() => { const a = R.cDe.split('-').map(Number), d = new Date(a[0], a[1] - 1, a[2] - 3); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+  const antes = p3 ? g.data.filter((r) => r.data >= iniP && r.data < R.cDe && ok(r) && !TC.isEnt(r) && r.situacao !== 'Devolução total' && !(TC.zerada && TC.zerada(r))) : [];
+  const rows = antes.concat(rows0);
   if (!rows.length) return null;
   const rede = F.cli.t === 'rede';
   const periodo = R.cDe === R.cAte ? TC.dlabel(R.cDe) : TC.fdt(R.cDe) + ' a ' + TC.fdt(R.cAte);
@@ -72,6 +76,7 @@ TC.rsCliDoc = () => {
   const devidas = g.data.filter(ok).filter((r) => { const d = TC.dnPrev(r); return d && d >= R.cDe && d <= R.cAte; });
   const devC = devidas.filter((r) => TC.isEnt(r)).length;
   B.push({t: 'box', bold: true, s: devidas.length ? 'Entregas concluídas: ' + pct(devC, devidas.length) + ' — ' + TC.fmt(devC, 'int') + ' de ' + TC.fmt(devidas.length, 'int') + (devidas.length === 1 ? ' entrega que tinha que ser realizada ' : ' entregas que tinham que ser realizadas ') + (R.cDe === R.cAte ? 'em ' + TC.fdt(R.cDe) : 'de ' + TC.fdt(R.cDe) + ' a ' + TC.fdt(R.cAte)) + '.' : 'Nenhuma entrega prevista para ' + periodo + '.'});
+  if (antes.length) B.push({t: 'p', s: 'Inclui ' + TC.fmt(antes.length, 'int') + (antes.length === 1 ? ' entrega pendente' : ' entregas pendentes') + ' de cargas de ' + TC.fdt(iniP) + ' a ' + TC.fdt(antes.reduce((m, r) => (r.data > m ? r.data : m), '')) + ' (dias anteriores: só as pendentes; do período: todos os status).'});
   B.push({t: 'p', s: (rede ? 'Rede ' + F.cli.v + ' · ' + new Set(rows.map((r) => r.codigo)).size + ' loja(s)' : F.cli.txt + (rows[0].cidade ? ' · ' + rows[0].cidade + (rows[0].uf ? '/' + rows[0].uf : '') : '')) + ' · cargas de ' + periodo + ' · gerado em ' + new Date().toLocaleString('pt-BR', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}) + '.'});
   B.push({t: 'table', cols: [{h: 'Entregas', w: 12}, {h: 'Concluídas', w: 16}, {h: 'Pendentes', w: 13}, {h: 'SLA janela', w: 13}, {h: 'On Time', w: 12}, {h: 'OTIF', w: 11}, {h: 'Ocorrências', w: 15}, {h: 'App', w: 11}], rows: [[
     TC.fmt(rows.length, 'int'), TC.fmt(conc.length, 'int') + ' (' + pct(conc.length, rows.length) + ')', TC.fmt(pend.length, 'int'), pct(sla[0], sla[1]), pct(ot[0], ot[1]), pct(of[0], of[1]), TC.fmt(oc.length, 'int') + ' (' + pct(oc.length, rows.length) + ')', pct(ap[0], ap[1])]]});
