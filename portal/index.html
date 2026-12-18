@@ -2008,6 +2008,17 @@ if (feitas.length) { ref = feitas[0]; m = ref.real + (cp - ref.cp); tipo = 'para
 else if (perc === null) { m = cp; tipo = 'planejada'; }
 else if (saida) { m = TC.tmin(saida) + perc; tipo = 'saida'; }
 else if (TC.expDe && TC.expDe(r.data, r.rota) && TC.tmin(TC.expDe(r.data, r.rota).prev) !== null) { expS = TC.expDe(r.data, r.rota).prev; const ex = TC.tmin(expS); m = Math.max(ex, now) + perc; tipo = 'expedicao'; }
+else if (rs.some((x) => x.status_rota === 'StandBy') && !rs.some((x) => x.saida_cd)) {
+// Stand-by sem previsão de expedição: a entrega passa para o próximo dia da programação
+// (dia seguinte à carga, nunca antes de hoje), saída às TC.reprogSaida + percurso planejado, não antes do início da janela.
+const p2 = (n) => String(n).padStart(2, '0'), hj = new Date(), hoje = hj.getFullYear() + '-' + p2(hj.getMonth() + 1) + '-' + p2(hj.getDate());
+const t = new Date(r.data + 'T12:00:00'); t.setDate(t.getDate() + 1); let dia = t.getFullYear() + '-' + p2(t.getMonth() + 1) + '-' + p2(t.getDate()); if (dia < hoje) dia = hoje;
+const sps = rs.map((x) => TC.tmin(x.saida_prevista)).filter((v) => v !== null), sRota = sps.length ? Math.min(...sps) : sp;
+let pc = sRota !== null && cp >= sRota ? cp - sRota : 0; if (pc > 18 * 60) pc = 0;
+m = TC.tmin(dia + ' ' + (TC.reprogSaida || '06:00')) + pc; tipo = 'standby_prox';
+const jm = String(r.janela || '').match(/(\d{1,2}):(\d{2})/); if (jm) { const ji = TC.tmin(dia + ' ' + jm[1].padStart(2, '0') + ':' + jm[2]); if (ji !== null && m < ji) m = ji; }
+if (m < now) m += 1440; // a saída de hoje já passou: fica para o dia seguinte
+}
 else if (now > sp) { m = now + perc; tipo = 'patio'; }
 else { m = cp; tipo = 'planejada'; }
 // 2) o tempo passou e a próxima parada ainda não foi atendida: empurra a previsão até agora
@@ -2033,7 +2044,7 @@ if (p.tipo === 'reprog') return 'Previsão ' + TC.fdt(p.dt) + ' · entrega repro
 const d = p.desvio, dv = Math.abs(d) < 5 ? 'no horário do roteirizador' : TC.fmin(Math.abs(d)) + (d > 0 ? ' depois' : ' antes') + ' do roteirizador';
 const base = p.tipo === 'parada' ? 'última parada atendida ' + TC.fdt(TC.mstr(p.ref.real)).slice(0, 5) + ' ' + TC.fdt(TC.mstr(p.ref.real)).slice(11) + ' (' + (p.ref.x.cliente || 'cliente') + ') + percurso planejado'
 : p.tipo === 'saida' ? 'saída real ' + TC.fdt(p.saida).slice(0, 5) + ' ' + TC.fdt(p.saida).slice(11) + ' + ' + TC.fmin(p.perc) + ' de percurso'
-: p.tipo === 'expedicao' ? 'expedição prevista ' + String(p.exp).slice(8, 10) + '/' + String(p.exp).slice(5, 7) + ' ' + String(p.exp).slice(11, 16) + ' + ' + TC.fmin(p.perc) + ' de percurso' : p.tipo === 'patio' ? 'veículo ainda no CD: agora + ' + TC.fmin(p.perc) + ' de percurso' : 'previsão do roteirizador (veículo ainda não saiu)';
+: p.tipo === 'expedicao' ? 'expedição prevista ' + String(p.exp).slice(8, 10) + '/' + String(p.exp).slice(5, 7) + ' ' + String(p.exp).slice(11, 16) + ' + ' + TC.fmin(p.perc) + ' de percurso' : p.tipo === 'standby_prox' ? 'stand-by: entrega no próximo dia da programação, saída do CD às ' + (TC.reprogSaida || '06:00') + ' + percurso planejado' : p.tipo === 'patio' ? 'veículo ainda no CD: agora + ' + TC.fmin(p.perc) + ' de percurso' : 'previsão do roteirizador (veículo ainda não saiu)';
 return (p.standby ? 'Rota em stand-by: em separação/carregamento no CD · ' : '') + 'Previsão ' + TC.fdt(p.dt) + ' · ' + base + (p.atraso > 0 ? ' + ' + TC.fmin(p.atraso) + ' de atraso acumulado até agora' : '') + ' · ' + dv + (p.foraJanela ? ' · após a janela do cliente' : '');
 };
 if (window.__nxPrevTick) clearInterval(window.__nxPrevTick);
