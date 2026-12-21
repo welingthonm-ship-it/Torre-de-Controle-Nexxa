@@ -95,14 +95,21 @@ const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, 
 const roadPop = (box, P) => {
   const g = dash.data('entregas_cliente'); if (g.status !== 'ok') return;
   const k = P.k.slice(5), h = TC.hojeISO(), am = (() => { const a = h.split('-').map(Number); return iso(new Date(a[0], a[1] - 1, a[2] + 1)); })();
-  const L = g.data.filter((r) => { const p = TC.dnPrev(r); return (k === 'fut' ? p >= am : p === k) && !TC.isEnt(r) && r.situacao !== 'Devolução total'; })
+  const ehNos = (r) => /^NOS-/i.test(String(r.codigo || '').trim()) || /(^|\s)NOS(\s|$)|GRUPONOS/i.test(String(r.grupo || ''));
+  if (P.semNos === undefined) P.semNos = !!W.__nxRoadSemNos;
+  const L0 = g.data.filter((r) => { const p = TC.dnPrev(r); return (k === 'fut' ? p >= am : p === k) && !TC.isEnt(r) && r.situacao !== 'Devolução total'; });
+  const nNos = L0.filter(ehNos).length;
+  const L = L0.filter((r) => !P.semNos || !ehNos(r))
     .map((r) => ({r, p: TC.prevAtual(r)})).sort((a, b) => String(a.r.codigo).localeCompare(String(b.r.codigo)) || (a.r.data < b.r.data ? -1 : 1));
   const titulo = k === 'fut' ? 'Pendências com entrega prevista a partir de ' + am.slice(8, 10) + '/' + am.slice(5, 7) : 'Pendências com entrega prevista para ' + TC.fdt(k);
   const head = el('div', 'nx-pop-head'); head.append(el('h3', '', titulo + ' · ' + TC.fmt(L.length, 'int') + (L.length === 1 ? ' pedido' : ' pedidos')));
   const x = el('button', 'nx-btn nx-btn-sec', 'Fechar'); x.type = 'button'; x.onclick = fecha; head.append(x);
   box.append(head, el('p', 'tc-sub', 'Pedidos ainda não concluídos (sem devoluções). Não depende dos filtros do Resumo do dia.'));
   const bs = el('input', 'nx-input nx-pop-busca'); bs.type = 'search'; bs.placeholder = 'Pesquisar pelo código da loja (ou nome, rede, rota)'; bs.value = P.q; bs.setAttribute('aria-label', 'Pesquisar pelo código da loja');
-  box.append(bs);
+  const fl = el('label', 'nx-pop-flag'), cb = el('input'); cb.type = 'checkbox'; cb.checked = !P.semNos;
+  cb.onchange = () => { P.semNos = W.__nxRoadSemNos = !cb.checked; P.foco = false; dash.draw('rsPopBox'); };
+  fl.append(cb, ' Incluir entregas do cliente NOS (' + TC.fmt(nNos, 'int') + ')');
+  const lin = el('div', 'nx-pop-linha'); lin.append(bs, fl); box.append(lin);
   const wrap = el('div', 'tc-tablewrap nx-pop-tab'), tb = el('table', 'tc-table'), th = el('tr');
   ['Cód. loja', 'Loja', 'Rede', 'Rota', 'Data do carregamento', 'Entrega planejada', 'Previsão', 'Situação'].forEach((t) => th.append(el('th', '', t)));
   const thead = el('thead'); thead.append(th); const tbody = el('tbody'); tb.append(thead, tbody); wrap.append(tb); box.append(wrap);

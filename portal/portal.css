@@ -613,3 +613,4 @@ td.nx-pop-atr{color:#B42318;font-weight:700}
 .nx-rs-pend3{display:inline-flex;align-items:center;gap:6px;font-size:13px;margin-left:6px}
 .nx-roadrow.nx-click{cursor:pointer}
 .nx-roadrow.nx-click:hover .nx-road-track,.nx-roadrow.nx-click:focus-visible .nx-road-track{outline:2px solid #f2c14e;outline-offset:2px}
+.nx-pop-linha{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.nx-pop-linha .nx-pop-busca{flex:1 1 320px}.nx-pop-flag{display:inline-flex;gap:6px;align-items:center;font-size:13px;white-space:nowrap;cursor:pointer}
