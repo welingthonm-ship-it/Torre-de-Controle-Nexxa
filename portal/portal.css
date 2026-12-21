@@ -611,3 +611,5 @@ td.nx-pop-atr{color:#B42318;font-weight:700}
 .nx-var-xmsg:empty{display:none}
 .nx-av-dv{background:#fde8e7;color:#b42318}
 .nx-rs-pend3{display:inline-flex;align-items:center;gap:6px;font-size:13px;margin-left:6px}
+.nx-roadrow.nx-click{cursor:pointer}
+.nx-roadrow.nx-click:hover .nx-road-track,.nx-roadrow.nx-click:focus-visible .nx-road-track{outline:2px solid #f2c14e;outline-offset:2px}

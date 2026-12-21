@@ -56,6 +56,7 @@ TC.rsPopAbrir = (k) => { TC.rsPop = W.__nxRsPop = {k, q: ''}; document.querySele
 const fecha = () => { TC.rsPop = W.__nxRsPop = null; document.querySelectorAll('#rs-pop').forEach((m) => { m.hidden = true; }); };
 dash.draw('rsPopBox', (box) => {
   const P = TC.rsPop; box.replaceChildren(); if (!P) return;
+  if (String(P.k).startsWith('road:')) { roadPop(box, P); return; }
   const T = TC.rsPopTipos[P.k], c = TC.rsCalc ? TC.rsCalc() : null; if (!T || !c) return;
   const L = c.rows.filter(T.f).sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : String(a.rota).localeCompare(String(b.rota)) || (+a.seq_planejada || 0) - (+b.seq_planejada || 0)));
   const rotas = new Set(L.map((r) => r.data + '|' + r.rota));
@@ -88,6 +89,38 @@ dash.draw('rsPopBox', (box) => {
   bs.oninput = () => { P.q = bs.value; P.foco = true; dash.draw('rsPopBox'); };
   pinta();
   if (P.foco) setTimeout(() => { bs.focus(); const n = bs.value.length; try { bs.setSelectionRange(n, n); } catch (e) { /* segue */ } }, 0);
+});
+// Barra de progresso por data prevista: pendências do dia (ou dos próximos dias) com carregamento, entrega planejada e previsão
+const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const roadPop = (box, P) => {
+  const g = dash.data('entregas_cliente'); if (g.status !== 'ok') return;
+  const k = P.k.slice(5), h = TC.hojeISO(), am = (() => { const a = h.split('-').map(Number); return iso(new Date(a[0], a[1] - 1, a[2] + 1)); })();
+  const L = g.data.filter((r) => { const p = TC.dnPrev(r); return (k === 'fut' ? p >= am : p === k) && !TC.isEnt(r) && r.situacao !== 'Devolução total'; })
+    .map((r) => ({r, p: TC.prevAtual(r)})).sort((a, b) => String(a.r.codigo).localeCompare(String(b.r.codigo)) || (a.r.data < b.r.data ? -1 : 1));
+  const titulo = k === 'fut' ? 'Pendências com entrega prevista a partir de ' + am.slice(8, 10) + '/' + am.slice(5, 7) : 'Pendências com entrega prevista para ' + TC.fdt(k);
+  const head = el('div', 'nx-pop-head'); head.append(el('h3', '', titulo + ' · ' + TC.fmt(L.length, 'int') + (L.length === 1 ? ' pedido' : ' pedidos')));
+  const x = el('button', 'nx-btn nx-btn-sec', 'Fechar'); x.type = 'button'; x.onclick = fecha; head.append(x);
+  box.append(head, el('p', 'tc-sub', 'Pedidos ainda não concluídos (sem devoluções). Não depende dos filtros do Resumo do dia.'));
+  const bs = el('input', 'nx-input nx-pop-busca'); bs.type = 'search'; bs.placeholder = 'Pesquisar pelo código da loja (ou nome, rede, rota)'; bs.value = P.q; bs.setAttribute('aria-label', 'Pesquisar pelo código da loja');
+  box.append(bs);
+  const wrap = el('div', 'tc-tablewrap nx-pop-tab'), tb = el('table', 'tc-table'), th = el('tr');
+  ['Cód. loja', 'Loja', 'Rede', 'Rota', 'Data do carregamento', 'Entrega planejada', 'Previsão', 'Situação'].forEach((t) => th.append(el('th', '', t)));
+  const thead = el('thead'); thead.append(th); const tbody = el('tbody'); tb.append(thead, tbody); wrap.append(tb); box.append(wrap);
+  const q = P.q.trim().toLowerCase(), V = L.filter(({r}) => !q || String(r.codigo || '').toLowerCase().includes(q) || [r.cliente, r.grupo, r.rota].join(' ').toLowerCase().includes(q));
+  const sit = (r, p) => (p && p.tipo === 'reprog' ? 'Reprogramada' : p && p.standby ? 'Stand-by no CD' : !r.saida_cd ? 'Aguardando saída' : TC.pdCls && TC.pdCls(r) === 'atr' ? 'Atrasada' : 'Em rota');
+  tbody.replaceChildren(...V.slice(0, 500).map(({r, p}) => {
+    const tr = el('tr'), plan = TC.dnPrev(r);
+    [r.codigo || '—', r.cliente || '—', r.grupo || '—', r.rota, TC.fdt(r.data), TC.fdt(plan) + (r.janela ? ' · ' + r.janela : ''), p && p.dt ? TC.fdt(p.dt) : '—', sit(r, p)].forEach((v, i) => { const td = el('td', i === 7 && v === 'Atrasada' ? 'nx-pop-atr' : '', v); if (i === 6 && p && TC.prevTxt) td.title = TC.prevTxt(p); tr.append(td); });
+    return tr;
+  }));
+  if (V.length > 500) { const tr = el('tr'), td = el('td', 'tc-empty', 'Mostrando 500 de ' + V.length + '. Pesquise pelo código da loja.'); td.colSpan = 8; tr.append(td); tbody.append(tr); }
+  if (!V.length) { const tr = el('tr'), td = el('td', 'tc-empty', L.length ? 'Nenhuma pendência com esse código.' : 'Nenhuma pendência para essa data.'); td.colSpan = 8; tr.append(td); tbody.append(tr); }
+  bs.oninput = () => { P.q = bs.value; P.foco = true; dash.draw('rsPopBox'); };
+  if (P.foco) setTimeout(() => { bs.focus(); const n = bs.value.length; try { bs.setSelectionRange(n, n); } catch (e) { /* segue */ } }, 0);
+};
+document.querySelectorAll('[data-draw=rsRoads]').forEach((g) => {
+  const abre = (ev) => { const row = ev.target.closest('.nx-roadrow'); if (row && row.dataset.key) TC.rsPopAbrir('road:' + row.dataset.key); };
+  g.onclick = abre; g.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abre(ev); } };
 });
 document.querySelectorAll('#rs-pop').forEach((m) => { m.onclick = (ev) => { if (ev.target === m) fecha(); }; m.onkeydown = (ev) => { if (ev.key === 'Escape') fecha(); }; });
 // cards clicáveis: SLA, On Time, OTIF (atrasos) e os cards D+N

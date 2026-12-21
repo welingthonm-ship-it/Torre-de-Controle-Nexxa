@@ -199,7 +199,7 @@ svg.style.left = 'calc(' + p + '% - ' + (p / 100) + ' * var(--nx-tw, 42px))'; re
 };
 const linha = (k, titulo, sub) => {
 const [tot, ok] = grp[k], p = tot ? Math.round(ok / tot * 1000) / 10 : 0;
-const row = document.createElement('div'); row.className = 'nx-roadrow' + (k === h ? ' is-hoje' : ''); row.dataset.key = k;
+const row = document.createElement('div'); row.className = 'nx-roadrow nx-click' + (k === h ? ' is-hoje' : ''); row.dataset.key = k; row.tabIndex = 0; row.setAttribute('role', 'button'); row.title = 'Clique para ver as pendências';
 const l = document.createElement('div'); l.className = 'nx-rd-l'; const b = document.createElement('b'); b.textContent = titulo; l.append(b, sub);
 const tr = document.createElement('div'); tr.className = 'nx-road-track';
 const fill = document.createElement('div'); fill.className = 'nx-road-fill'; fill.style.width = p + '%'; tr.append(fill, truck(p));
