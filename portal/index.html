@@ -1257,6 +1257,7 @@
 <datalist id='nx-clientes' data-draw='cliList' data-source='clientes'></datalist>
 </div>
 <div class='nx-av-cli' data-draw='avCli' data-source='entregas_cliente'></div>
+<div class='nx-av-cli' data-draw='ciCli' data-source='programacao'></div>
 <p class='tc-empty' id='cli-hint'>Busque um cliente para ver suas entregas e o ciclo de cada pedido, da roteirização à finalização.</p>
 <p class='tc-empty' id='cli-nao-achado' hidden>Cliente não encontrado na base. Escolha uma opção da lista.</p>
 <div id='cli-conteudo' class='tc' hidden>
@@ -1342,6 +1343,7 @@
 <input id='nx-cg-input' class='nx-input nx-cg-input' list='nx-cargas' autocomplete='off' placeholder='Digite a rota, a placa ou o motorista'>
 <datalist id='nx-cargas' data-draw='cgList' data-source='entregas_cliente'></datalist>
 </div>
+<div class='nx-av-cli' data-draw='ciCg' data-source='programacao'></div>
 <p class='tc-empty' id='cg-hint'>Busque uma carga (rota) para ver o histórico dela: veículo, saída do CD, cada parada com horários, situação e ocorrências.</p>
 <p class='tc-empty' id='cg-nao-achado' hidden>Carga não encontrada na base. Escolha uma opção da lista.</p>
 <div id='cg-conteudo' class='tc' hidden>

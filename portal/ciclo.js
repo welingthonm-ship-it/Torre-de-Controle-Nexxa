@@ -343,5 +343,53 @@ dash.draw('cicloPed', (box) => {
   if (!L.length) { const tr = el('tr'), td = el('td', 'tc-empty', M.peds.length ? 'Nenhum pedido com esses filtros.' : 'Importe a planilha de programação.'); td.colSpan = 10; tr.append(td); tbody.append(tr); }
   tb.append(thead, tbody); wrap.append(tb); box.append(wrap);
 });
+
+/* ---------- 4.1 Consulta cliente e 4.2 Consulta carga: situação na programação (antes da expedição) ---------- */
+const sitApp = (R) => (R.iniciou ? 'Rota iniciada no app' : R.noApp ? 'No app, sem início (stand-by)' : 'Ainda não aparece no app');
+const detalhe = (p) => [p.viagem_tms ? 'Viagem TMS ' + p.viagem_tms + (p.lib_tms ? ' liberada ' + p.lib_tms : '') : 'Sem viagem no TMS', p.data_encoste ? 'Encoste ' + dd(p.data_encoste) + (p.hora_encoste ? ' ' + p.hora_encoste : '') : '', p.data_saida ? 'Saída ' + dd(p.data_saida) + (p.hora_saida ? ' ' + p.hora_saida : '') : '', p.expedicao ? 'Expedição: ' + p.expedicao : '', p.expedida && p.expedida !== 'EXPEDIDA' ? p.expedida : '', p.nao_carregada ? 'Não carregada: ' + p.nao_carregada : '', p.obs].filter(Boolean).join(' · ');
+const dots = (o) => { const tc = el('td', 'nx-ci-dots'); [['Captado', true], ['Programado no TMS', o.tms || o.exp || o.ini], ['Expedido', o.exp || o.ini], ['Iniciado no app', o.ini], ['Entregue', o.ent]].forEach(([t, ok]) => { const i = el('i', ok ? 'is-ok' : ''); i.title = t + (ok ? ': sim' : ': não'); tc.append(i); }); return tc; };
+const ordem = (a, b) => (a.p.data_carga < b.p.data_carga ? 1 : a.p.data_carga > b.p.data_carga ? -1 : String(a.p.rota).localeCompare(String(b.p.rota)));
+const caixa = (box, titulo, L, porRota) => {
+  box.append(el('h3', '', titulo));
+  box.append(el('p', 'tc-note', 'Da planilha de programação importada em 1.10 Ciclo do pedido, cruzada com o app do motorista. Passos: Captado → Programado (TMS) → Expedido → Rota iniciada no app → Entregue.'));
+  const t = el('table', 'tc-table nx-ci-tab'), hr = el('tr');
+  ['Carregamento', 'Rota', 'Loja', 'Entrega planejada', 'Transportadora · motorista', 'Etapa atual', 'Ciclo', 'Situação na programação', 'App do motorista'].forEach((h) => hr.append(el('th', '', h)));
+  const th = el('thead'); th.append(hr); const tb = el('tbody');
+  let ult = '';
+  L.forEach((o) => {
+    const p = o.p, R = o.R;
+    if (porRota && R.k !== ult) { ult = R.k; const tr = el('tr', 'nx-ci-grp'), td = el('td', '', 'Rota ' + R.rota + ' · carregamento ' + dd(R.data) + (R.hora ? ' ' + R.hora : '') + ' · ' + (R.transportadora || '—') + ' · ' + (R.motorista || 'sem motorista') + (R.placa ? ' · ' + R.placa : '') + ' · ' + R.peds.length + ' pedidos · ' + sitApp(R)); td.colSpan = 9; tr.append(td); tb.append(tr); }
+    const tr = el('tr');
+    [dd(p.data_carga) + (p.hora_carga ? ' ' + p.hora_carga : ''), p.rota, p.loja + ' · ' + (p.descricao || ''), dd(p.data_entrega) + (p.hora_entrega ? ' ' + p.hora_entrega : ''), (p.transportadora || '—') + (p.motorista ? ' · ' + p.motorista : '') + (p.placa ? ' · ' + p.placa : '')].forEach((v) => tr.append(el('td', '', v)));
+    const te = el('td'); te.append(el('span', 'nx-ci-chip nx-ci-e-' + o.etapa, ETQ[o.etapa])); tr.append(te, dots(o));
+    tr.append(el('td', 'nx-ci-det', detalhe(p)), el('td', '', sitApp(R)));
+    tb.append(tr);
+  });
+  t.append(th, tb); const w = el('div', 'tc-tablewrap'); w.append(t); box.append(w);
+};
+const valor = (id) => { const i = document.getElementById(id); return i ? String(i.value || '').trim() : ''; };
+TC.ciBuscaCli = (v) => { const M = TC.cicloModelo(); if (!M || v.length < 3) return []; const c = n(v.split(' — ')[0]), q = v.toUpperCase(); return M.peds.filter((o) => n(o.p.loja) === c || (c.length >= 4 && n(o.p.loja).includes(c)) || (q.length >= 4 && String(o.p.descricao).toUpperCase().includes(q))).sort(ordem); };
+TC.ciBuscaCg = (v) => {
+  const M = TC.cicloModelo(); if (!M || v.length < 3) return [];
+  const [rp, dp] = v.split(' — '), r = n(rp), q = v.toUpperCase();
+  let data = ''; if (dp && /^\d\d\/\d\d\/\d{4}/.test(dp.trim())) { const x = dp.trim().slice(0, 10).split('/'); data = x[2] + '-' + x[1] + '-' + x[0]; }
+  let L = M.peds.filter((o) => rb(o.p.rota) === rb(rp) || n(o.p.rota) === r || n(o.p.sub_rota) === r || n(o.p.placa) === r || (q.length >= 4 && String(o.p.motorista).toUpperCase().includes(q)));
+  if (data) { const near = L.filter((o) => Math.abs(dif(o.p.data_carga, data)) <= 1); if (near.length) L = near; }
+  const ks = Array.from(new Set(L.sort(ordem).map((o) => o.R.k))).slice(0, 6);
+  return L.filter((o) => ks.includes(o.R.k)).sort((a, b) => ordem(a, b) || String(a.p.loja).localeCompare(String(b.p.loja)));
+};
+dash.draw('ciCli', (box) => {
+  box.replaceChildren(); const L = TC.ciBuscaCli(valor('nx-cli-input'));
+  if (L.length) caixa(box, 'Programação de expedição (status antes e depois da saída da rota)', L.slice(0, 40), false);
+});
+dash.draw('ciCg', (box) => {
+  box.replaceChildren(); const L = TC.ciBuscaCg(valor('nx-cg-input'));
+  if (L.length) caixa(box, 'Programação de expedição da carga (status antes e depois da saída)', L.slice(0, 300), true);
+});
+const liga = (id, draw, aviso, fn) => document.querySelectorAll('#' + id).forEach((i) => {
+  const f = () => { dash.draw(draw); setTimeout(() => { if (fn(valor(id)).length) document.querySelectorAll('#' + aviso).forEach((e) => { e.hidden = true; }); }, 0); };
+  i.addEventListener('input', f); i.addEventListener('change', f); i.addEventListener('keydown', (e) => { if (e.key === 'Enter') f(); });
+});
+liga('nx-cli-input', 'ciCli', 'cli-nao-achado', TC.ciBuscaCli); liga('nx-cg-input', 'ciCg', 'cg-nao-achado', TC.ciBuscaCg);
 if (TC.njPorAlerta) { TC.njPorAlerta.app_nao_iniciado = {motivo: 'MOTORISTA NÃO INICIOU A ROTA NO APP', resp: 'NEXXA', area: 'Transporte'}; TC.njPorAlerta.ag_veiculo = {motivo: 'AGUARDANDO VEÍCULO PARA CARREGAMENTO', resp: 'NEXXA', area: 'Transporte'}; }
 })();

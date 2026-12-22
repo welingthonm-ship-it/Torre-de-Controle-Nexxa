@@ -625,3 +625,4 @@ button.nx-ci-chip.is-on{outline:2px solid #26302B}.nx-ci-e-captado{background:#E
 .nx-ci-albar{margin:4px 0 10px}.nx-ci-albar .nx-input{min-width:220px}.nx-ci-tab td{white-space:nowrap}.nx-ci-atr td{background:#FFF8EC}.nx-ci-al{font-weight:600;color:#8A5300}
 .nx-ci-dots{white-space:nowrap}.nx-ci-dots i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#D5DBD7;margin-right:4px}.nx-ci-dots i.is-ok{background:#1F7A3A}
 @media (max-width:900px){.nx-ci-funil{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-ci-card::after{display:none}}
+.nx-ci-grp td{background:#EEF2EF;font-weight:600;font-size:13px}.nx-ci-det{white-space:normal!important;min-width:240px;font-size:12px}
