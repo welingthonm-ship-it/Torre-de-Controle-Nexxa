@@ -14,6 +14,7 @@
 <button type='button' role='tab' data-tab='atrasos' aria-selected='false' data-nome='Atrasos previstos' title='Atrasos previstos'><span class='nx-n'>1.7</span> <span class='nx-lab'>Atrasos previstos</span><span class='nx-ov-badge' data-draw='atN' data-source='entregas_cliente' title='Entregas com atraso previsto sem alerta'></span></button>
 <button type='button' role='tab' data-tab='reprogramacoes' aria-selected='false' data-nome='Reprogramações' title='Reprogramações'><span class='nx-n'>1.8</span> <span class='nx-lab'>Reprogramações</span><span class='nx-ov-badge' data-draw='rpN' data-source='entregas_cliente' title='Reprogramações aguardando validação'></span></button>
 <button type='button' role='tab' data-tab='veiculos-etapa' aria-selected='false' data-nome='Veículos por etapa' title='Veículos por etapa'><span class='nx-n'>1.9</span> <span class='nx-lab'>Veículos por etapa</span></button>
+<button type='button' role='tab' data-tab='ciclo' aria-selected='false' data-nome='Ciclo do pedido' title='Ciclo do pedido'><span class='nx-n'>1.10</span> <span class='nx-lab'>Ciclo do pedido</span></button>
 </div>
 <div class='nx-sg' role='presentation'><div class='nx-sg-h'><span class='nx-n'>2</span> Rankings</div>
 <button type='button' role='tab' data-tab='transportadoras' aria-selected='false' data-nome='Ranking de transportadoras' title='Ranking de transportadoras'><span class='nx-n'>2.1</span> <span class='nx-lab'>Transportadoras</span></button>
@@ -100,6 +101,8 @@
 <option value='loja_ant_mesma'>Demora na loja anterior – mesma rede</option>
 <option value='posto_fiscal'>Parado em posto fiscal – Nexxa (Comfrio)</option>
 <option value='posto_fiscal_cli'>Parado em posto fiscal – cliente</option>
+<option value='app_nao_iniciado'>Motorista não iniciou a rota no app</option>
+<option value='ag_veiculo'>Rota programada aguardando veículo para carregar</option>
 <option value='posto_fiscal_com'>Parado no posto fiscal – aguardando tratativa do Comercial</option>
 <option value='faturamento'>Problema com faturamento – Nexxa</option>
 <option value='faturamento_cli'>Problema com faturamento – cliente</option>
@@ -619,6 +622,14 @@
 <li><b>Encerramento</b><span>Última atualização, reprogramar o que não será entregue e repassar o Relatório de fechamento.</span></li>
 </ol>
 </section>
+</section>
+<section id='ciclo' class='nx-tab tc' role='tabpanel' aria-label='Ciclo do pedido' hidden>
+<p class='tc-lead'>Ciclo do pedido antes e depois da separação: captado, programado no TMS, expedido, rota iniciada no app pelo motorista e entregue. Importe a planilha de programação (Historico.xlsx).</p>
+<div data-draw='cicloImp' data-source='programacao'></div>
+<div data-draw='cicloFil' data-source='programacao'></div>
+<div data-draw='cicloFunil' data-source='programacao'></div>
+<section class='tc-sec'><h2>Rotas programadas sem início no app</h2><div data-draw='cicloRotas' data-source='programacao'></div></section>
+<section class='tc-sec'><h2>Ciclo por pedido</h2><div data-draw='cicloPed' data-source='programacao'></div></section>
 </section>
 <section id='historico' class='nx-tab tc' role='tabpanel' aria-label='Histórico' hidden>
 <p class='tc-lead'>Evolução diária de entregas, da aderência ao app e do nível de serviço. Clique em um dia nos gráficos para escolhê-lo nas outras abas; o dia escolhido aparece destacado.</p>
@@ -2662,6 +2673,7 @@ t.append(th, tb); wrap.append(t); card.append(wrap); box.append(card);
 <script src='cscart.js'></script>
 <script src='otifjust.js'></script>
 <script src='brasil.js'></script>
+<script src='ciclo.js'></script>
 <script>
 (() => {
 const W = window;
