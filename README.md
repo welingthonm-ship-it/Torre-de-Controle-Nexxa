@@ -70,6 +70,10 @@ Página separada, com o visual da Torre, que confronta o relatório de NFs emiti
 - Atualização: quem tem `editor = true` em `canhotos_acesso` envia os dois arquivos; o cruzamento roda no navegador e o resultado fica em `docs` → `canhotos/base`, igual para todos.
 - Os arquivos e a base com dados de notas e clientes **não** ficam neste repositório.
 
+## Portal de Ciclo de Pedido (`/ciclo-pedido/`)
+
+Acompanha o pedido da captação até a entrega, cruzando a Torre com a grade fixa, a captação, o Histórico e a separação. Endereço: `/ciclo-pedido/` no mesmo site da Vercel, com o mesmo usuário e senha da Torre. As planilhas importadas ficam em `public.ciclo_docs` e a Torre é lida pela função `public.ciclo_torre` (ver `supabase/ciclo.sql`). Detalhes em `ciclo-pedido/README.md`.
+
 ## Dados
 
 Os dados (entregas, clientes, motoristas, perfis e senhas) ficam no banco do portal e **não** estão neste repositório. Não versione planilhas ou exportações com dados de clientes ou motoristas.
