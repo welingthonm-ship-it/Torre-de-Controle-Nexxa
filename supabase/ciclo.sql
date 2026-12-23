@@ -39,3 +39,10 @@ begin
 end $$;
 revoke all on function public.ciclo_torre(date, date) from public, anon;
 grant execute on function public.ciclo_torre(date, date) to authenticated;
+
+-- Leitura aberta (sem login): qualquer pessoa com o endereço vê o portal; importar e excluir continua só com login da Torre.
+drop policy if exists "ciclo ler" on public.ciclo_docs;
+create policy "ciclo ler" on public.ciclo_docs for select to anon, authenticated using (true);
+grant select on public.ciclo_docs to anon;
+-- ciclo_torre sem a checagem de tem_acesso() e liberada para anon (ver a versão aplicada no projeto):
+--   grant execute on function public.ciclo_torre(date, date) to anon, authenticated;

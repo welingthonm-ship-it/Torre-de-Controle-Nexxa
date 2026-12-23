@@ -166,10 +166,10 @@ dialog{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 24px))
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><div><h2 id="dt"></h2><p class="sm" id="ds"></p></div><button type="button" id="dx">Fechar</button></div><div class="db" id="dc"></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
-<script src="/site/config.js?v=202612231001"></script>
-<script src="/ciclo-pedido/web.js?v=202612231001"></script>
+<script src="/site/config.js?v=202612231048"></script>
+<script src="/ciclo-pedido/web.js?v=202612231048"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="/ciclo-pedido/core.js?v=202612231001"></script>
+<script src="/ciclo-pedido/core.js?v=202612231048"></script>
 <script>
 {
 const K = Ciclo, $ = i => document.getElementById(i), PID = 'unvlfnfgtojduiozsepp';
@@ -546,7 +546,7 @@ function previa() {
   const usaSem = t === 'captacao' && [arq.m.pede, arq.m.carreg, arq.m.entrega].some(i => i >= 0 && arq.abas[arq.i][1].slice(arq.ini + 1, arq.ini + 60).some(r => K.diaSem((r || [])[i])));
   $('prev').innerHTML = (usaSem ? `<label class="sm" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">O arquivo traz dia da semana. Contar os últimos 7 dias até <input class="f" type="date" id="dref" value="${arq.dia}"></label>` : '') + (arq.semDt ? `<label class="sm" style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="hok" ${arq.hojeOk ? 'checked' : ''} style="width:20px;height:20px">Este arquivo é todo de hoje: usar ${fd(arq.dia)} em todas as linhas</label>` : '') + (ruim ? `<p class="err">${ruim}</p>` : `<p><b>${nf(x.regs.length)}</b> ${(t === 'captacao' ? 'pedido' : 'registro') + (x.regs.length === 1 ? '' : 's')}${v ? `, ${nf(v)} volumes` : ''}${x.dias.length ? `, de ${fd(x.dias[0])} a ${fd(x.dias[x.dias.length - 1])}` : ''}.${x.semData ? ` <span class="err">${nf(x.semData)} linhas ${t === 'grade' ? 'sem dia da semana reconhecido ficam de fora' : 'sem data: vão entrar com a data de hoje'}.</span>` : ''}${x.antigos ? ` <span class="mu">${nf(x.antigos)} linhas com mais de 45 dias ficam de fora.</span>` : ''}</p>
   <div class="scroll"><table><thead><tr><th>Loja</th><th>Pedido</th><th>${t === 'grade' ? 'Dias' : t === 'captacao' ? 'Captado' : 'Data'}</th>${t === 'captacao' ? '<th>Carregamento</th><th>Entrega</th>' : ''}<th>Rota</th>${t === 'grade' ? '' : `<th>${t === 'separacao' ? 'Status' : 'Volumes ou peso'}</th>`}</tr></thead><tbody>${(t === 'captacao' && x.regs.some(temPed) ? x.regs.filter(temPed) : x.regs).slice(0, 5).map(r => `<tr><td>${esc(r.l || '—')}</td><td>${esc(r.n || '—')}</td><td>${r.w ? r.w.map(x => 'dom seg ter qua qui sex sáb'.split(' ')[x]).join(', ') : r.sd ? '—' : fd(r.d)} ${esc(r.h || '')}</td>${t === 'captacao' ? `<td>${r.cd ? fd(r.cd) + ' ' + esc(r.ch) : 'pela grade'}</td><td>${r.e ? fd(r.e) + ' ' + esc(r.eh) : 'pela grade'}</td>` : ''}<td>${esc(r.r || '—')}</td>${r.w ? '' : `<td>${r.L ? st(r) : r.v ? nf(r.v) : r.p ? nf(r.p) + ' kg' : '0'}</td>`}</tr>`).join('')}</tbody></table></div>`);
-  if (!db) $('gm').textContent = 'Abra no claude.ai com sua conta para gravar.'; else if (!podeEsc) $('gm').textContent = 'Seu acesso é só de leitura.';
+  if (!db) $('gm').textContent = 'Abra no claude.ai com sua conta para gravar.'; else if (!podeEsc) $('gm').textContent = 'Para importar, clique em Entrar para importar (usuário e senha da Torre).';
 }
 async function gravar() {
   if (gravando) return; gravando = true;
