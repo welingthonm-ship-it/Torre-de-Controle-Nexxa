@@ -1,7 +1,7 @@
 /*
  * Portal de Ciclo de Pedido — versão web (Vercel).
  * Implementa o que a página usa do Claude (claude.use('db' | 'mcp' | 'user' | 'downloads')) com o Supabase da Torre:
- *   - login com o mesmo usuário e senha da Torre (tabela public.acessos);
+ *   - leitura aberta, sem login; para importar ou excluir arquivos, entra com o usuário e senha da Torre (public.acessos);
  *   - arquivos importados em public.ciclo_docs (mesmos caminhos do banco do artifact);
  *   - leitura da Torre pela função public.ciclo_torre(de, ate).
  */
@@ -22,14 +22,15 @@
     '.cw-user b{color:#0B3B22}.cw-user button{border:1px solid #E1E9E3;background:#fff;border-radius:999px;padding:4px 12px;cursor:pointer;font:inherit}';
   document.head.appendChild(css);
 
-  const telaLogin = (aviso) => new Promise((ok) => {
+  const telaLogin = (aviso) => new Promise((ok, nao) => {
     const w = document.createElement('div'); w.className = 'cw-login';
     w.innerHTML = '<form autocomplete="on"><img alt="Nexxa" src="/site/logo-nexxa.png" onerror="this.remove()"><h2>Ciclo de Pedido</h2>' +
       '<p>Entre com o seu usuário e senha da Torre de Controle.</p>' +
       '<label>Usuário<input name="u" autocomplete="username" required></label>' +
       '<label>Senha<input name="s" type="password" autocomplete="current-password" required></label>' +
-      '<p class="er" role="alert"></p><button type="submit">Entrar</button></form>';
+      '<p class="er" role="alert"></p><button type="submit">Entrar</button><button type="button" class="vt" style="background:#fff;color:#0B3B22;border:1px solid #E1E9E3">Voltar sem entrar</button></form>';
     const f = w.querySelector('form'), m = w.querySelector('.er'); m.textContent = aviso || '';
+    w.querySelector('.vt').onclick = () => { w.remove(); nao(); };
     f.onsubmit = async (e) => {
       e.preventDefault(); m.textContent = 'Entrando…';
       const u = f.u.value.trim(), email = u.includes('@') ? u : u + '@' + (CFG.dominio || 'torre-nexxa.com');
@@ -40,22 +41,22 @@
     (document.body ? Promise.resolve() : new Promise((r) => addEventListener('DOMContentLoaded', r))).then(() => { document.body.appendChild(w); f.u.focus(); });
   });
 
-  const pronto = (async () => {
-    let aviso = '';
-    for (;;) {
-      let { data: { session } } = await client.auth.getSession();
-      if (!session) { await telaLogin(aviso); ({ data: { session } } = await client.auth.getSession()); }
-      const { data, error } = await client.from('acessos').select('usuario').eq('user_id', session.user.id).maybeSingle();
-      if (data) { AUTH.uid = session.user.id; AUTH.usuario = data.usuario; break; }
-      await client.auth.signOut();
-      aviso = error ? 'Não consegui conferir o acesso. Tente de novo.' : 'Este usuário não tem acesso à Torre.';
-    }
+  // sem login: só leitura. Quem entra com o usuário da Torre pode importar e excluir arquivos
+  const barra = () => {
     const b = document.createElement('div'); b.className = 'cw-user';
-    b.innerHTML = '<span>Entrou como <b></b></span><button type="button">Sair</button>';
-    b.querySelector('b').textContent = AUTH.usuario;
-    b.querySelector('button').onclick = async () => { try { await client.auth.signOut(); } finally { location.reload(); } };
-    document.body.appendChild(b);
-  })();
+    if (AUTH.uid) { b.innerHTML = '<span>Entrou como <b></b></span><button type="button">Sair</button>'; b.querySelector('b').textContent = AUTH.usuario;
+      b.querySelector('button').onclick = async () => { try { await client.auth.signOut(); } finally { location.reload(); } }; }
+    else { b.innerHTML = '<span>Só leitura</span><button type="button">Entrar para importar</button>';
+      b.querySelector('button').onclick = async () => { let aviso = ''; for (;;) { try { await telaLogin(aviso); } catch (e) { return; } if (await confere()) { location.reload(); return; } aviso = 'Este usuário não tem acesso à Torre.'; } }; }
+    (document.body ? Promise.resolve() : new Promise((r) => addEventListener('DOMContentLoaded', r))).then(() => document.body.appendChild(b));
+  };
+  const confere = async () => {
+    const { data: { session } } = await client.auth.getSession(); if (!session) return false;
+    const { data } = await client.from('acessos').select('usuario').eq('user_id', session.user.id).maybeSingle();
+    if (data) { AUTH.uid = session.user.id; AUTH.usuario = data.usuario; return true; }
+    await client.auth.signOut(); return false;
+  };
+  const pronto = (async () => { try { await confere(); } catch (e) {} barra(); })();
 
   /* ---------- banco: public.ciclo_docs ---------- */
   const snap = (path, v) => ({ id: path.split('/').pop(), exists: v !== undefined && v !== null, data: () => (v == null ? undefined : JSON.parse(JSON.stringify(v))) });
@@ -112,9 +113,9 @@
 
   /* ---------- usuário e downloads ---------- */
   const user = {
-    id: async () => AUTH.uid,
+    id: async () => AUTH.uid || null,
     me: async () => ({ id: AUTH.uid, name: AUTH.usuario }),
-    can: async () => true,
+    can: async () => !!AUTH.uid,
     profiles: async (ids) => Object.fromEntries((ids || []).filter((i) => i === AUTH.uid).map((i) => [i, { id: i, name: AUTH.usuario }]))
   };
   const downloads = {
