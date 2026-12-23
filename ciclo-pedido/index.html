@@ -101,7 +101,7 @@ table.lin .ob,table.lin .tal{margin-left:6px}table.lin .tal{display:inline-block
 #rtx{width:100%;min-height:200px;font-size:14px;line-height:1.5}
 </style>
 <section id="v-painel" style="display:grid;gap:18px">
-<div class="box cib"><div class="hd"><h2>Ciclo do dia</h2><div class="fl"><button type="button" class="b" id="dant" aria-label="Dia anterior">‹</button><select class="f" id="rd" aria-label="Dia de carregamento"></select><button type="button" class="b" id="dpro" aria-label="Próximo dia">›</button><select class="f" id="op" aria-label="Operação"><option value="FOOD">Food</option></select><select class="f" id="bs" aria-label="O que contar"><option value="c">Só o que foi captado</option><option value="t">Todos os pedidos</option></select><button type="button" class="b p" id="rcop">Copiar resumo</button></div></div>
+<div class="box cib"><div class="hd"><h2>Ciclo do dia</h2><div class="fl"><button type="button" class="b" id="dant" aria-label="Dia anterior">‹</button><select class="f" id="rd" aria-label="Dia de carregamento"></select><button type="button" class="b" id="dpro" aria-label="Próximo dia">›</button><select class="f" id="op" aria-label="Operação"><option value="FOOD">Food</option></select><select class="f" id="bs" aria-label="O que contar"><option value="c">Só o que foi captado</option><option value="t">Todos os pedidos</option></select><button type="button" class="b p" id="rcop">Copiar resumo</button><button type="button" class="b" id="pdfp">PDF por rede</button></div></div>
 <div class="cic" id="cic"></div><p class="sm mu" id="cicn"></p><span class="sm mu" id="rm" role="status"></span><textarea class="f" id="rtx" readonly hidden aria-label="Texto do resumo"></textarea></div>
 <h2 id="acu" style="margin-top:8px"></h2>
 <div class="nx2"><div class="kc"><button type="button" class="kh" id="kr"><span>Rotas não expedidas</span><em id="krn">—</em><small id="krs"></small></button><div id="krl"></div></div>
@@ -136,7 +136,7 @@ table.lin .ob,table.lin .tal{margin-left:6px}table.lin .tal{display:inline-block
 #tr td{min-width:0}#tr small{display:block;font-size:13px;color:var(--mu);line-height:1.35}#tr .rd{color:var(--bad)}#tr .ch{margin-top:2px}
 </style>
 <section id="v-rotas" class="box" hidden>
-<div class="hd"><h2 id="rtit">Resumo de rotas</h2><div class="fl"><button type="button" class="b" id="rant" aria-label="Dia anterior">‹</button><select class="f" id="rr" aria-label="Dia de carregamento das rotas"></select><button type="button" class="b" id="rpro" aria-label="Próximo dia">›</button><select class="f" id="opr" aria-label="Operação das rotas"></select><button type="button" class="b p" id="rcp">Copiar resumo</button><button type="button" class="b" id="rxl">Baixar Excel</button></div></div>
+<div class="hd"><h2 id="rtit">Resumo de rotas</h2><div class="fl"><button type="button" class="b" id="rant" aria-label="Dia anterior">‹</button><select class="f" id="rr" aria-label="Dia de carregamento das rotas"></select><button type="button" class="b" id="rpro" aria-label="Próximo dia">›</button><select class="f" id="opr" aria-label="Operação das rotas"></select><button type="button" class="b p" id="rcp">Copiar resumo</button><button type="button" class="b" id="rxl">Baixar Excel</button><button type="button" class="b" id="pdfq">PDF por rede</button></div></div>
 <p id="rlin"></p>
 <div class="kr" id="kpr"></div>
 <div class="fl"><input class="f" id="qr" type="search" placeholder="Rota, transportadora, motorista ou placa" aria-label="Buscar rota"><select class="f" id="rs" aria-label="Situação da rota"></select><select class="f" id="ro" aria-label="Ordenar rotas"><option value="">Por horário</option><option value="atr">Mais atrasadas primeiro</option><option value="pmenos">Menos separadas primeiro</option><option value="pmais">Mais separadas primeiro</option><option value="pend">Mais entregas pendentes primeiro</option></select></div>
@@ -177,10 +177,10 @@ dialog{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 24px))
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><div><h2 id="dt"></h2><p class="sm" id="ds"></p></div><button type="button" id="dx">Fechar</button></div><div class="db" id="dc"></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
-<script src="/site/config.js?v=202612231229"></script>
-<script src="/ciclo-pedido/web.js?v=202612231229"></script>
+<script src="/site/config.js?v=202612231256"></script>
+<script src="/ciclo-pedido/web.js?v=202612231256"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="/ciclo-pedido/core.js?v=202612231229"></script>
+<script src="/ciclo-pedido/core.js?v=202612231256"></script>
 <script>
 {
 const K = Ciclo, $ = i => document.getElementById(i), PID = 'unvlfnfgtojduiozsepp';
@@ -534,7 +534,7 @@ $('dzs').innerHTML = Object.entries(TIPOS).map(([t, [n, d]]) => `<div class="dz"
 document.querySelector('.dz[data-t=grade]').insertAdjacentHTML('beforeend', '<p class="sm" id="gt" hidden></p><button type="button" class="b" id="gb" hidden></button>');
 $('gb').onclick = () => { trocar = !trocar; if (!trocar && arq && arq.t === 'grade') fecha(); travaGrade(); };
 const libs = {};
-const lib = (u, g) => libs[u] || (libs[u] = new Promise((ok, no) => { if (window[g]) return ok(); const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => { delete libs[u]; no(new Error('não carregou o leitor de senha')); }; document.head.append(s); }));
+const lib = (u, g) => libs[u] || (libs[u] = new Promise((ok, no) => { if (window[g]) return ok(); const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => { delete libs[u]; no(new Error('não carregou ' + u.split('/').pop())); }; document.head.append(s); }));
 /* planilha com senha: decifra aqui no navegador; a senha não é guardada */
 async function comSenha(cfb, senha) {
   await lib('https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js', 'CryptoJS');
@@ -698,13 +698,15 @@ $('lgf').onchange = async () => { const f = $('lgf').files[0]; $('lgf').value = 
   catch (e) { $('lgm').textContent = 'Não consegui usar esse arquivo. Envie um PNG ou JPG menor.'; } };
 $('lgl').onclick = async e => { const b = e.target.closest('[data-lgx]'); if (!b) return; const r = b.dataset.lgx; try { await db.doc('logos/' + obsId(r)).delete(); LOGOS.delete(r); desenhaLogos(); } catch (er) { $('lgm').textContent = 'Não foi possível remover.'; } };
 
-async function pdfRede() {
-  const msg = $('msgx'); if (!dl) { msg.textContent = 'Download indisponível aqui.'; return; }
-  const base = L.filter(o => o.et !== 'grade' || o.al.includes('semped')); if (!base.length) { msg.textContent = 'Nenhum pedido com esses filtros.'; return; }
+async function pdfRede(msg) {
+  msg = msg || $('msgx'); if (!dl) { msg.textContent = 'Download indisponível aqui.'; return; }
+  const LL = S.v === 'pedidos' ? L : (S.v === 'rotas' ? LR.flatMap(x => [...x.l, ...(x.reg || [])]) : filtrados());
+  const base = LL.filter(o => o.et !== 'grade' || o.al.includes('semped')); if (!base.length) { msg.textContent = 'Nenhum pedido com esses filtros.'; return; }
   msg.textContent = 'Gerando o PDF…';
   try {
-    await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'jspdf');
-    await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js', '__nadaAutoTable');
+    // bibliotecas do PDF servidas junto com o portal (não dependem de site externo)
+    await lib(new URL('jspdf.umd.min.js', document.baseURI).href, 'jspdf');
+    if (!window.jspdf.jsPDF.API.autoTable) await lib(new URL('jspdf.plugin.autotable.min.js', document.baseURI).href, '__nadaAutoTable');
     const { jsPDF } = window.jspdf, doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' }), W = 297, verde = [11, 59, 34], cinza = [91, 107, 97];
     const redes = [...new Set(base.map(o => o.rede))].sort((a, b) => base.filter(o => o.rede === b).length - base.filter(o => o.rede === a).length);
     const per = temDatas() ? 'datas do filtro' : +S.per === 1 ? 'hoje' : 'últimos ' + S.per + ' dias', ag = quando(new Date());
@@ -727,9 +729,9 @@ async function pdfRede() {
     });
     const pg = doc.getNumberOfPages(); for (let p = 1; p <= pg; p++) { doc.setPage(p); doc.setFontSize(7.5); doc.setTextColor(...cinza); doc.text('Nexxa · Portal de Ciclo de Pedido', 12, 203); doc.text('Página ' + p + ' de ' + pg, W - 12, 203, { align: 'right' }); }
     await dl.save({ filename: 'Resumo por rede ' + K.iso(new Date()) + '.pdf', data: doc.output('blob') }); msg.textContent = 'PDF salvo: ' + redes.length + (redes.length === 1 ? ' rede.' : ' redes.');
-  } catch (e) { msg.textContent = e && e.code === 'declined' ? 'Download cancelado.' : 'Não foi possível gerar o PDF.'; console.error(e); }
+  } catch (e) { msg.textContent = e && e.code === 'declined' ? 'Download cancelado.' : 'Não foi possível gerar o PDF (' + (e && e.message || 'erro') + ').'; console.error(e); }
 }
-$('pdfr').onclick = pdfRede;
+$('pdfr').onclick = () => pdfRede($('msgx')); $('pdfp').onclick = () => pdfRede($('rm')); $('pdfq').onclick = () => pdfRede($('rmsg'));
 
 /* ---------- eventos ---------- */
 function ir() { const v = location.hash.slice(1); S.v = ['painel', 'pedidos', 'rotas', 'importar'].includes(v) ? v : 'painel';
