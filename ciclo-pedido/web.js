@@ -96,6 +96,10 @@
   const vigias = new Set();
   const mcp = {
     watchTool: (server, tool, args, cb, opt) => {
+      if (/path like 'logos\/%'/.test(String(args && args.query || ''))) { // logos e nomes das redes cadastrados na Torre
+        let vivo = true; client.rpc('ciclo_logos').then(({ data, error }) => { if (vivo) cb(error ? { type: 'error', error: { code: 'unavailable' } } : { type: 'data', result: { payload: [{ p: data }] } }); });
+        return () => { vivo = false; };
+      }
       const m = String(args && args.query || '').match(/date '(\d{4}-\d\d-\d\d)' and date '(\d{4}-\d\d-\d\d)'/);
       if (!m) { setTimeout(() => cb({ type: 'error', error: { code: 'unsupported' } })); return () => {}; }
       let vivo = true;

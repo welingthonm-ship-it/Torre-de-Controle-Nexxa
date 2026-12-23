@@ -121,7 +121,7 @@ table.lin .ob,table.lin .tal{margin-left:6px}table.lin .tal{display:inline-block
 @media(max-width:760px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 4px 3px 8em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;color:var(--mu);font-size:13px}}
 </style>
 <section id="v-pedidos" class="box" hidden>
-<div class="hd"><h2 id="lt">Pedidos</h2><button type="button" class="b" id="xls">Baixar Excel</button></div>
+<div class="hd"><h2 id="lt">Pedidos</h2><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="b" id="pdfr">PDF por rede</button><button type="button" class="b" id="xls">Baixar Excel</button></span></div>
 <div class="fl"><input class="f" id="q" type="search" placeholder="Pedido, loja, cliente ou rota" aria-label="Buscar"><select class="f" id="fe" aria-label="Etapa"></select><select class="f" id="fa" aria-label="Alerta"></select><select class="f" id="fd" aria-label="Dia de carregamento"></select><select class="f" id="fr" aria-label="Rede"></select><select class="f" id="ft" aria-label="Transportadora"></select><button type="button" class="b" id="lim">Limpar</button></div>
 <div class="av" id="cxi" hidden style="background:var(--soft);border-color:#CDE5D5;color:var(--g1)"></div><p class="sm mu" id="msgx" role="status"></p>
 <div class="tw"><table class="stack lin"><thead><tr><th>Loja</th><th>Pedido</th><th>Etapa</th><th>Rota</th><th>Captado</th><th>Carrega</th><th>Saiu do CD</th><th>Entrega</th><th>Chegada</th></tr></thead><tbody id="tb"></tbody></table></div>
@@ -156,6 +156,9 @@ table.lin .ob,table.lin .tal{margin-left:6px}table.lin .tal{display:inline-block
 <section id="v-importar" hidden style="display:grid;gap:18px">
 <div class="imp" id="dzs"></div>
 <div class="box" id="conf" hidden></div>
+<div class="box" id="lgbox"><h2>Logos dos clientes</h2><p class="sm mu" style="margin:4px 0 10px">O PDF por rede usa o logo e o nome cadastrados na Torre. Envie um logo aqui só para trocar o da Torre ou para uma rede que não tem (PNG ou JPG fornecido pelo cliente).</p><p class="sm" id="lgm2" style="margin:0 0 10px"></p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select class="f" id="lgr" aria-label="Rede"></select><button type="button" class="b p" id="lgp">Escolher logo</button><input type="file" id="lgf" accept="image/png,image/jpeg" hidden><span class="sm mu" id="lgm" role="status"></span></div>
+<div id="lgl" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px"></div></div>
 <div class="box"><h2>Arquivos importados</h2><p class="sm mu" id="impm" role="status"></p><table class="stack"><thead><tr><th>Arquivo</th><th>Tipo</th><th>Importado em</th><th>Registros</th><th>Dias</th><th></th></tr></thead><tbody id="ti"></tbody></table></div>
 </section>
 </main>
@@ -639,7 +642,7 @@ function travaGrade() {
   $('gt').hidden = !g; $('gt').innerHTML = !g ? '' : pr ? `<b>Travada.</b> ${esc(g.arquivo)}, ${nf(g.linhas)} entregas fixas. Continua valendo em todas as atualizações e importações.` : 'Escolha a grade nova. A atual só sai depois que a nova for gravada.';
   $('gb').hidden = !g || !podeEsc; $('gb').textContent = pr ? 'Trocar grade' : 'Manter a atual';
 }
-async function desenhaImp() {
+async function desenhaImp() { try { desenhaLogos(); } catch (e) {}
   travaGrade();
   const ids = [...new Set(metas.map(m => m.por).filter(Boolean))]; let P = {}; try { if (user && ids.length) P = await user.profiles(ids); } catch (e) {}
   $('ti').innerHTML = metas.map(m => `<tr><td data-l="Arquivo">${esc(m.arquivo)}</td><td data-l="Tipo">${TIPOS[m.tipo][0]}</td><td data-l="Importado em">${esc(quando(m.em))}${P[m.por] && P[m.por].name ? ' por ' + esc(P[m.por].name) : ''}</td><td data-l="Registros">${nf(m.linhas)}</td><td data-l="Dias">${m.dias && m.dias.length ? fd(m.dias[0]) + ' a ' + fd(m.dias[m.dias.length - 1]) : '—'}</td><td data-l="">${gradeUso() === m ? '<b>Travada, em uso</b>' : (CAP_HIST && m.tipo === 'captacao' ? '<span class="sm mu">Fora da conta: a captação vem do Histórico </span>' : m.ruim ? '<span class="sm err">Sem data, fora da conta </span>' : m.trocado ? '<span class="sm mu">Substituído </span>' : '') + (podeEsc ? `<button type="button" class="b" data-del="${esc(m.id)}">${apag === m.id ? 'Confirmar exclusão' : 'Excluir'}</button>` : '')}</td></tr>`).join('') || `<tr><td colspan="6" class="mu">${impOK ? 'Nenhum arquivo importado ainda.' : 'Carregando…'}</td></tr>`;
@@ -655,6 +658,73 @@ async function salvar(nome, linhas, msg) {
     await dl.save({ filename: nome, data: new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })]) }); msg.textContent = 'Arquivo salvo.'; } catch (e) { msg.textContent = e && e.code === 'declined' ? 'Download cancelado.' : 'Não foi possível baixar.'; }
 }
 const linhaX = o => ({ Loja: o.loja, Cliente: o.cliente, Pedido: o.pedido, Etapa: ET[o.et].n, Alertas: o.al.map(a => K.ALERTAS[a][0]).join('; '), 'Observação': obsTxt(obsDe(o)), 'Alerta da Torre': alsTorre(o).map(talTxt).join('; '), '% separado': (z => z ? Math.floor(z[0] * 100) : '')(['grade', 'captacao', 'cancelado', 'semreg'].includes(o.et) ? null : K.pctSep(o)), Rota: o.rota, Transportadora: o.transp, Volumes: o.vol || '', 'Peso (kg)': o.peso || '', 'Valor (R$)': o.valor || '', 'Pede pela grade': o.gr && o.gr.pd || '', Captado: o.captado, Carregamento: (o.carreg + ' ' + o.carregH).trim(), 'Carregamento pela grade': o.gr ? o.gr.d : '', 'Saiu do CD': o.saida.replace('T', ' '), 'Entrega planejada': (o.de + ' ' + (o.deH || '')).trim(), Chegada: o.cheg.replace('T', ' ').slice(0, 16), 'Situação na Torre': o.t ? o.t.sit : '', 'Situação na programação': o.sit, Motorista: o.p && o.p.mt || '', Placa: o.p && o.p.pl || '' });
+
+/* ---------- logos dos clientes e PDF por rede ---------- */
+let LOGOS = new Map(), LOGOT = new Map(); // LOGOT: logos e nomes das redes cadastrados na Torre (chave = nome sem espaço nem acento)
+const SQL_LOGOS = "select coalesce(jsonb_agg(jsonb_build_object('k', substr(path, 7), 'grupo', data->>'grupo', 'img', data->>'img') order by path), '[]'::jsonb) as p from docs where path like 'logos/%' and path not like 'logos/%/%' and data->>'img' like 'data:image/%'";
+const chaveT = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+let logosLig = false;
+function ligarLogos() { if (logosLig || !mcp) return; logosLig = true;
+  mcp.watchTool('Supabase', 'execute_sql', { project_id: PID, query: SQL_LOGOS }, ev => { if (ev.type !== 'data') return; try { const L = lerResp(ev.result.payload); LOGOT = new Map((L || []).map(x => [x.k, x])); desenhaLogos(); } catch (e) {} }); }
+/* logo e nome da rede: o enviado no Ciclo vale primeiro; senão, o da Torre pelo nome do cliente */
+function logoRede(r) {
+  if (LOGOS.has(r)) return { img: LOGOS.get(r).img, w: LOGOS.get(r).w, h: LOGOS.get(r).h, nome: '' };
+  const nomes = {}; R.forEach(o => { if (o.rede === r && o.cliente) nomes[o.cliente] = (nomes[o.cliente] || 0) + 1; });
+  const cand = [r === 'NOS' ? 'GRUPO NOS' : '', ...Object.entries(nomes).sort((a, b) => b[1] - a[1]).map(x => x[0])].filter(Boolean);
+  for (const c of cand) { const k = chaveT(c.replace(/\(.*\)/, '')), t = LOGOT.get(k) || [...LOGOT.values()].find(x => k.length > 3 && (k.startsWith(x.k) || x.k.startsWith(k))); if (t) return { img: t.img, nome: t.grupo, k: t.k }; }
+  return null;
+}
+const nomeRede = r => { const lt = logoRede(r); if (lt && lt.nome) return lt.nome; const c = {}; R.forEach(o => { if (o.rede === r && o.cliente) c[o.cliente] = (c[o.cliente] || 0) + 1; }); const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return r === 'NOS' ? 'GRUPO NÓS (OXXO E SELECT)' : top ? top[0] : r; };
+function desenhaLogos() {
+  const redes = [...new Set(R.map(o => o.rede).filter(Boolean))].sort();
+  opcoes('lgr', redes.map(r => [r, r + ' · ' + nomeRede(r)]), 'Escolha a rede', $('lgr').value);
+  $('lgp').disabled = !db || !podeEsc;
+  const daTorre = redes.map(r => [r, logoRede(r)]).filter(([r, l]) => l && !LOGOS.has(r));
+  $('lgm2').textContent = LOGOT.size ? `${nf(daTorre.length)} ${daTorre.length === 1 ? 'rede usa' : 'redes usam'} o logo e o nome cadastrados na Torre${daTorre.length ? ': ' + daTorre.map(([r, l]) => r + ' (' + l.nome + ')').join(', ') : ''}.` : 'Os logos da Torre ainda não carregaram.';
+  $('lgl').innerHTML = [...LOGOS.values()].sort((a, b) => a.r.localeCompare(b.r)).map(l => `<figure style="margin:0;border:1px solid var(--ln);border-radius:10px;padding:8px 10px;display:grid;gap:6px;justify-items:center;background:#fff"><img src="${l.img}" alt="Logo ${esc(l.r)}" style="max-height:48px;max-width:140px"><figcaption class="sm">${esc(l.r)} (do Ciclo)${podeEsc && db ? ` · <button type="button" class="lk" data-lgx="${esc(l.r)}">remover</button>` : ''}</figcaption></figure>`).join('') || '<span class="sm mu">Nenhum logo enviado ainda.</span>';
+}
+$('lgp').onclick = () => { if (!$('lgr').value) { $('lgm').textContent = 'Escolha a rede primeiro.'; return; } $('lgf').click(); };
+$('lgf').onchange = async () => { const f = $('lgf').files[0]; $('lgf').value = ''; if (!f) return; const r = $('lgr').value;
+  try { const url = URL.createObjectURL(f), im = new Image(); await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = url; });
+    const k = Math.min(1, 360 / im.width, 140 / im.height), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    const img = c.toDataURL('image/png'); if (img.length > 200000) throw new Error('grande');
+    const d = { r, img, w: c.width, h: c.height, em: Date.now() }; await db.doc('logos/' + obsId(r)).set(d); LOGOS.set(r, d); $('lgm').textContent = 'Logo salvo para ' + r + '.'; desenhaLogos(); }
+  catch (e) { $('lgm').textContent = 'Não consegui usar esse arquivo. Envie um PNG ou JPG menor.'; } };
+$('lgl').onclick = async e => { const b = e.target.closest('[data-lgx]'); if (!b) return; const r = b.dataset.lgx; try { await db.doc('logos/' + obsId(r)).delete(); LOGOS.delete(r); desenhaLogos(); } catch (er) { $('lgm').textContent = 'Não foi possível remover.'; } };
+
+async function pdfRede() {
+  const msg = $('msgx'); if (!dl) { msg.textContent = 'Download indisponível aqui.'; return; }
+  const base = L.filter(o => o.et !== 'grade' || o.al.includes('semped')); if (!base.length) { msg.textContent = 'Nenhum pedido com esses filtros.'; return; }
+  msg.textContent = 'Gerando o PDF…';
+  try {
+    await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'jspdf');
+    await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js', '__nadaAutoTable');
+    const { jsPDF } = window.jspdf, doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' }), W = 297, verde = [11, 59, 34], cinza = [91, 107, 97];
+    const redes = [...new Set(base.map(o => o.rede))].sort((a, b) => base.filter(o => o.rede === b).length - base.filter(o => o.rede === a).length);
+    const per = temDatas() ? 'datas do filtro' : +S.per === 1 ? 'hoje' : 'últimos ' + S.per + ' dias', ag = quando(new Date());
+    const sai = o => ['rota', 'entregue'].includes(o.et), atr = o => o.post && o.post !== 'atraso' || o.al.includes('prazo') || o.al.includes('encerrada');
+    const sit = o => [o.et === 'grade' ? 'Pedido não captado' : o.et === 'captacao' ? 'Captado, sem programação' : ET[o.et].n, o.post ? postTxt(o) : '', o.al.includes('prazo') ? 'prazo de entrega vencido' : ''].filter(Boolean).join(' · ');
+    redes.forEach((r, i) => {
+      if (i) doc.addPage(); const l = base.filter(o => o.rede === r), lg = logoRede(r), nome = nomeRede(r);
+      doc.setFillColor(...verde); doc.rect(0, 0, W, 4, 'F');
+      let x = 12; if (lg) { try { const p = doc.getImageProperties(lg.img), h = 16, w = Math.min(50, p.width / p.height * h); doc.addImage(lg.img, p.fileType || 'PNG', 12, 9, w, h); x = 12 + w + 6; } catch (e) {} }
+      doc.setTextColor(...verde); doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.text(nome, x, 16);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...cinza); doc.text('Rede ' + r + ' · Ciclo de pedido, ' + per + ' · posição de ' + ag, x, 22);
+      const n = k => l.filter(k).length, K4 = [['Pedidos', l.filter(o => o.et !== 'grade').length], ['Entregues', n(o => o.et === 'entregue')], ['Em rota', n(o => o.et === 'rota')], ['No CD', n(o => ['programado', 'separacao', 'expedicao'].includes(o.et))], ['Sem programação', n(o => o.et === 'captacao')], ['Não captados', n(o => o.et === 'grade')], ['Atrasados', n(atr)]];
+      K4.forEach(([t, v], j) => { const bx = 12 + j * 39.5; doc.setDrawColor(220, 230, 223); doc.setFillColor(244, 247, 245); doc.roundedRect(bx, 30, 37, 17, 2, 2, 'FD'); doc.setTextColor(...cinza); doc.setFontSize(8); doc.text(t, bx + 3, 35.5); doc.setTextColor(...(t === 'Atrasados' && v ? [200, 56, 45] : verde)); doc.setFontSize(15); doc.setFont('helvetica', 'bold'); doc.text(String(v), bx + 3, 43.5); doc.setFont('helvetica', 'normal'); });
+      const pend = l.filter(o => !['entregue', 'cancelado'].includes(o.et)).sort((a, b) => (b.atrG || 0) - (a.atrG || 0) || String(a.de || '').localeCompare(String(b.de || '')));
+      doc.setTextColor(...verde); doc.setFontSize(11); doc.setFont('helvetica', 'bold'); doc.text(pend.length ? 'Pendências (' + pend.length + ')' : 'Sem pendências no período', 12, 55); doc.setFont('helvetica', 'normal');
+      if (pend.length) doc.autoTable({ startY: 58, margin: { left: 12, right: 12 }, styles: { fontSize: 7.6, cellPadding: 1.4, overflow: 'linebreak' }, headStyles: { fillColor: verde, textColor: 255 }, alternateRowStyles: { fillColor: [247, 250, 248] },
+        head: [['Rota', 'Loja', 'Nome', 'Carrega', 'Saiu do CD', 'Entrega', 'Situação', 'Observação / alerta da Torre']],
+        body: pend.map(o => [o.rota || '—', o.loja, (o.cliente || '').slice(0, 40), o.dc ? fd(o.dc) + ' ' + (o.carregH || o.dgH || '') : '—', o.saida ? fd(o.saida.slice(0, 10)) + ' ' + o.saida.slice(11, 16) : '—', o.de ? fd(o.de) + ' ' + (o.deH || '') : '—', sit(o), [obsTxt(obsDe(o)), ...alsTorre(o).map(talTxt)].filter(Boolean).join(' · ')]),
+        columnStyles: { 0: { cellWidth: 20 }, 1: { cellWidth: 22 }, 2: { cellWidth: 48 }, 3: { cellWidth: 22 }, 4: { cellWidth: 22 }, 5: { cellWidth: 22 }, 6: { cellWidth: 68 } } });
+    });
+    const pg = doc.getNumberOfPages(); for (let p = 1; p <= pg; p++) { doc.setPage(p); doc.setFontSize(7.5); doc.setTextColor(...cinza); doc.text('Nexxa · Portal de Ciclo de Pedido', 12, 203); doc.text('Página ' + p + ' de ' + pg, W - 12, 203, { align: 'right' }); }
+    await dl.save({ filename: 'Resumo por rede ' + K.iso(new Date()) + '.pdf', data: doc.output('blob') }); msg.textContent = 'PDF salvo: ' + redes.length + (redes.length === 1 ? ' rede.' : ' redes.');
+  } catch (e) { msg.textContent = e && e.code === 'declined' ? 'Download cancelado.' : 'Não foi possível gerar o PDF.'; console.error(e); }
+}
+$('pdfr').onclick = pdfRede;
 
 /* ---------- eventos ---------- */
 function ir() { const v = location.hash.slice(1); S.v = ['painel', 'pedidos', 'rotas', 'importar'].includes(v) ? v : 'painel';
@@ -713,8 +783,9 @@ if (hot && hot.ready) hot.ready(começo); else começo();
   if (!window.claude || !claude.use) { erroT = 'abra este portal no claude.ai'; impOK = true; desenha(); desenhaImp(); return; }
   claude.use('downloads').then(x => dl = x).catch(() => {});
   claude.use('user').then(async u => { user = u; const p = u ? await u.can('data.write') : null; podeEsc = p !== false; desenhaImp(); }).catch(() => {});
-  claude.use('mcp').then(m => { mcp = m; if (m) ligarTorre(true); else { erroT = 'conecte o Supabase no claude.ai'; desenha(); } }).catch(() => { erroT = 'conexão indisponível'; desenha(); });
+  claude.use('mcp').then(m => { mcp = m; if (m) { ligarTorre(true); ligarLogos(); } else { erroT = 'conecte o Supabase no claude.ai'; desenha(); } }).catch(() => { erroT = 'conexão indisponível'; desenha(); });
   try { db = await claude.use('db'); } catch (e) {}
+  if (db) try { db.collection('logos').onSnapshot(s => { LOGOS = new Map(s.docs.map(d => { const v = d.data(); return [v.r, v]; })); desenhaLogos(); }, () => {}); } catch (e) {}
   if (db) try { db.collection('obs').onSnapshot(s => { OBS = new Map(s.docs.map(d => { const v = d.data(); return [v.k, v]; })); if (torre || lotes.length) desenha(); }, () => {}); } catch (e) {}
   if (!db) { impOK = true; desenha(); desenhaImp(); return; }
   const tm = setTimeout(() => { if (!impOK) $('impm').textContent = 'Os arquivos importados ainda não carregaram. Continuo tentando.'; }, 10000);
