@@ -100,7 +100,7 @@
       if (!m) { setTimeout(() => cb({ type: 'error', error: { code: 'unsupported' } })); return () => {}; }
       let vivo = true;
       const busca = async () => {
-        const { data, error } = await client.rpc('ciclo_torre', { p_de: m[1], p_ate: m[2] });
+        const { data, error } = await client.rpc(AUTH.uid ? 'ciclo_torre_login' : 'ciclo_torre', { p_de: m[1], p_ate: m[2] });
         if (!vivo) return;
         if (error) cb({ type: 'error', error: { code: /acesso|permission|JWT/i.test(error.message) ? 'denied' : 'unavailable', message: error.message } });
         else cb({ type: 'data', result: { payload: [{ p: data }] } });
@@ -124,6 +124,14 @@
       const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     }
+  };
+
+  /* alertas da Torre (public.docs, 'alertas/…'): só quem entrou com login da Torre grava; só apaga o que o Ciclo criou */
+  window.cicloTorre = {
+    put: async (path, body) => { if (!AUTH.uid) throw new Error('sem login'); if (!/^alertas\/[^/]+$/.test(path)) throw new Error('caminho inválido');
+      const { error } = await client.from('docs').upsert({ path, data: body, updated_at: new Date().toISOString() }); if (error) throw error; },
+    del: async (path) => { if (!AUTH.uid) throw new Error('sem login'); if (!/^alertas\/[^/]+$/.test(path)) throw new Error('caminho inválido');
+      const { error } = await client.from('docs').delete().eq('path', path).eq('data->>origem', 'ciclo'); if (error) throw error; }
   };
 
   const mods = { db, mcp, user, downloads };

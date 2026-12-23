@@ -46,3 +46,7 @@ create policy "ciclo ler" on public.ciclo_docs for select to anon, authenticated
 grant select on public.ciclo_docs to anon;
 -- ciclo_torre sem a checagem de tem_acesso() e liberada para anon (ver a versão aplicada no projeto):
 --   grant execute on function public.ciclo_torre(date, date) to anon, authenticated;
+
+-- Para quem entrou com login: public.ciclo_torre_login(de, ate), igual à ciclo_torre mais o id de cada entrega
+-- e os alertas da Torre (docs 'alertas/…', sem quem registrou). Só para authenticated com tem_acesso().
+-- O Ciclo grava alertas na Torre em public.docs ('alertas/…', origem = 'ciclo') pela regra "alertas" do setup.sql.
