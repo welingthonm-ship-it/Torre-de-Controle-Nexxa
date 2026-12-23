@@ -50,3 +50,5 @@ grant select on public.ciclo_docs to anon;
 -- Para quem entrou com login: public.ciclo_torre_login(de, ate), igual à ciclo_torre mais o id de cada entrega
 -- e os alertas da Torre (docs 'alertas/…', sem quem registrou). Só para authenticated com tem_acesso().
 -- O Ciclo grava alertas na Torre em public.docs ('alertas/…', origem = 'ciclo') pela regra "alertas" do setup.sql.
+
+-- Logos e nomes das redes cadastrados na Torre (docs 'logos/…') para o PDF por rede: public.ciclo_logos(), leitura aberta.
