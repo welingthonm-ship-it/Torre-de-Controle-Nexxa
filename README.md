@@ -70,6 +70,10 @@ Página separada, com o visual da Torre, que confronta o relatório de NFs emiti
 - Atualização: quem tem `editor = true` em `canhotos_acesso` envia os dois arquivos; o cruzamento roda no navegador e o resultado fica em `docs` → `canhotos/base`, igual para todos.
 - Os arquivos e a base com dados de notas e clientes **não** ficam neste repositório.
 
+## Portal de Ciclo de Pedido (`/ciclo-pedido/`)
+
+Cópia do código do portal que acompanha o pedido da captação até a entrega, cruzando a Torre com a grade fixa, a captação, o Histórico e a separação. Detalhes em `ciclo-pedido/README.md`. Roda no Claude (artifact); fora dele a página não funciona sozinha.
+
 ## Dados
 
 Os dados (entregas, clientes, motoristas, perfis e senhas) ficam no banco do portal e **não** estão neste repositório. Não versione planilhas ou exportações com dados de clientes ou motoristas.
