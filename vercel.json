@@ -34,7 +34,7 @@
       "has": [
         {
           "type": "host",
-          "value": "ciclo-do-pedido.vercel.app"
+          "value": "^((www\\.)?ciclo-pedido\\.com|ciclo-do-pedido.*\\.vercel\\.app)$"
         }
       ],
       "destination": "/ciclo-pedido/",
