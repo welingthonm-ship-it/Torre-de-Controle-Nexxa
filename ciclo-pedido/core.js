@@ -266,7 +266,7 @@ function cruzar({ cap = [], prog = [], sep = [], torre = null, grade = [], grade
   if (torre) {
     for (const [d, r, tr, st, ini, fim, al] of torre.r) RT.set(d + '|' + r, { d, r, tr, st, ini, fim, al });
     for (const [d, r, c, nd, tp, ob] of torre.p || []) RP.set(d + '|' + r + '|' + norm(c), { nd, tp, ob });
-    T = torre.e.map(([d, r, c, cli, sit, ch, prev, repo]) => ({ d, r, rs: [r], l: norm(c), c: cli || '', sit, ch, prev, repo, rt: RT.get(d + '|' + r) || {}, rp: RP.get(d + '|' + r + '|' + norm(c)) }));
+    T = torre.e.map(([d, r, c, cli, sit, ch, prev, repo, k]) => ({ d, r, rs: [r], l: norm(c), c: cli || '', sit, ch, prev, repo, id: k ? String(k).split('|').slice(2).join('|') : '', rt: RT.get(d + '|' + r) || {}, rp: RP.get(d + '|' + r + '|' + norm(c)) }));
     T.forEach(t => { t.saiu = !!t.rt.ini || (t.rt.st && t.rt.st !== 'StandBy') || !!t.ch; });
     // carga que não saiu e reapareceu depois: vale só a mais nova
     const por = new Map(); T.forEach(t => { if (!por.has(t.l)) por.set(t.l, []); por.get(t.l).push(t); });
