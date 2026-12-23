@@ -72,7 +72,7 @@ Página separada, com o visual da Torre, que confronta o relatório de NFs emiti
 
 ## Portal de Ciclo de Pedido (`/ciclo-pedido/`)
 
-Cópia do código do portal que acompanha o pedido da captação até a entrega, cruzando a Torre com a grade fixa, a captação, o Histórico e a separação. Detalhes em `ciclo-pedido/README.md`. Roda no Claude (artifact); fora dele a página não funciona sozinha.
+Acompanha o pedido da captação até a entrega, cruzando a Torre com a grade fixa, a captação, o Histórico e a separação. Endereço: `/ciclo-pedido/` no mesmo site da Vercel, com o mesmo usuário e senha da Torre. As planilhas importadas ficam em `public.ciclo_docs` e a Torre é lida pela função `public.ciclo_torre` (ver `supabase/ciclo.sql`). Detalhes em `ciclo-pedido/README.md`.
 
 ## Dados
 

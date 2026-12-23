@@ -2,17 +2,22 @@
 
 Acompanha cada pedido da captação até a entrega, cruzando a Torre de Controle (Supabase, só leitura) com os arquivos importados: grade fixa, captação, Histórico (programação) e controle de separação.
 
-**Portal publicado:** https://claude.ai/artifact/1Yq8L1BJenxo5h2dduM4mu
+Duas versões do mesmo código:
 
-> Esta pasta é uma cópia do código-fonte. Ela **não** atualiza o portal: o portal roda a partir dos arquivos guardados no próprio artifact. Depois de mudanças no portal, os arquivos precisam ser enviados de novo para cá.
->
-> Fora do Claude a página não funciona sozinha: ela usa o banco do artifact (`claude.use('db')`) para guardar as importações e o conector do Supabase (`execute_sql`) para ler a Torre.
+- **Web (Vercel):** `/ciclo-pedido/` no site da Torre. Entra com o mesmo usuário e senha da Torre; as planilhas importadas ficam no Supabase (`public.ciclo_docs`) e a Torre é lida pela função `public.ciclo_torre`. Estrutura do banco em `supabase/ciclo.sql`.
+- **Claude (artifact):** https://claude.ai/artifact/1Yq8L1BJenxo5h2dduM4mu, com o banco do próprio artifact.
+
+As duas têm bancos separados: o que é importado numa não aparece na outra.
 
 ## Arquivos
 
 | Arquivo | Conteúdo |
 |---|---|
-| `index.html` | Telas (Painel, Pedidos, Resumo de rotas, Importar), importação de planilhas (inclusive com senha, decifrada só no navegador) e leitura da Torre |
+| `artifact.html` | Página do artifact, igual à publicada no Claude |
+| `index.html` | Versão web, **gerada** a partir de `artifact.html` por `montar.sh` (não editar à mão) |
+| `web.js` | Faz a ponte da página com o Supabase: login, banco (`ciclo_docs`), leitura da Torre (`ciclo_torre`) e downloads |
+| `montar.sh` | Gera o `index.html`: `sh ciclo-pedido/montar.sh` |
+| (dentro de `artifact.html`) | Telas (Painel, Pedidos, Resumo de rotas, Importar), importação de planilhas (inclusive com senha, decifrada só no navegador) e leitura da Torre |
 | `core.js` | Regras do ciclo (`Ciclo`): leitura das planilhas, cruzamento captação × Histórico × separação × Torre × grade, etapas, alertas e atrasos |
 
 ## Regras principais
@@ -25,4 +30,10 @@ Acompanha cada pedido da captação até a entrega, cruzando a Torre de Controle
 
 ## Dados
 
-As planilhas (grade, captação, Histórico, separação) ficam no banco do artifact e **não** estão neste repositório. A senha do Histórico não é gravada em lugar nenhum.
+As planilhas (grade, captação, Histórico, separação) ficam no Supabase (versão web) ou no banco do artifact e **não** estão neste repositório. A senha do Histórico não é gravada em lugar nenhum.
+
+## Atualizar a versão web
+
+1. Copie `index.html` e `core.js` do artifact para `artifact.html` e `core.js` desta pasta.
+2. Rode `sh ciclo-pedido/montar.sh`.
+3. Envie para a `main`: a Vercel publica sozinha.
