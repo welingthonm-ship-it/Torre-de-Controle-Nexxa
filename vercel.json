@@ -30,6 +30,17 @@
   ],
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "ciclo-do-pedido.vercel.app"
+        }
+      ],
+      "destination": "/ciclo-pedido/",
+      "permanent": false
+    },
+    {
       "source": "/ciclo-pedido",
       "destination": "/ciclo-pedido/",
       "permanent": false
