@@ -52,3 +52,6 @@ grant select on public.ciclo_docs to anon;
 -- O Ciclo grava alertas na Torre em public.docs ('alertas/…', origem = 'ciclo') pela regra "alertas" do setup.sql.
 
 -- Logos e nomes das redes cadastrados na Torre (docs 'logos/…') para o PDF por rede: public.ciclo_logos(), leitura aberta.
+
+-- Importar e atualizar sem login (pedido do responsável em 24/12): anon pode inserir e atualizar importacoes/, partes/ e obs/
+-- (até 400 KB por documento); excluir continua só com login. Ver migração ciclo_import_aberto.

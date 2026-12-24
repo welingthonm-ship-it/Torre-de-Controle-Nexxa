@@ -70,6 +70,7 @@ table.lin .cli{display:inline-block;max-width:9em;overflow:hidden;text-overflow:
 table.lin .pd{display:inline-block;max-width:9em;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
 table.lin .tr{display:inline-flex;margin:0 0 0 6px;vertical-align:middle;gap:2px}table.lin .tr i{width:11px}table.lin td,table.lin th{padding-left:7px;padding-right:7px}table.lin .ch{margin-top:0}
 table.lin .ob,table.lin .tal{margin-left:6px}table.lin .tal{display:inline-block;max-width:12em;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}table.lin .al{display:inline-block;max-width:9em;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;margin-left:8px}}
+#prev .scroll{display:none}
 </style>
 <div class="av" id="aviso" hidden></div>
 <section id="funil" aria-label="Pedidos por etapa" style="display:grid;gap:12px">
@@ -177,10 +178,10 @@ dialog{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 24px))
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><div><h2 id="dt"></h2><p class="sm" id="ds"></p></div><button type="button" id="dx">Fechar</button></div><div class="db" id="dc"></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
-<script src="/site/config.js?v=202612231256"></script>
-<script src="/ciclo-pedido/web.js?v=202612231256"></script>
+<script src="/site/config.js?v=202612241352"></script>
+<script src="/ciclo-pedido/web.js?v=202612241352"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="/ciclo-pedido/core.js?v=202612231256"></script>
+<script src="/ciclo-pedido/core.js?v=202612241352"></script>
 <script>
 {
 const K = Ciclo, $ = i => document.getElementById(i), PID = 'unvlfnfgtojduiozsepp';
@@ -599,11 +600,12 @@ function mostraConf() {
   const { t, abas, i, ini, m } = arq, cab = abas[i][1][ini] || [], C = K.CAMPOS[t].filter(c => c[0] !== 'rota2'), n = lote.length;
   $('conf').innerHTML = `<h2>${TIPOS[t][0]}: ${n > 1 ? n + ' arquivos' : esc(arq.nome)}</h2>${er}
   ${n > 1 ? `<div class="arqs" role="group" aria-label="Arquivos escolhidos">${lote.map((a, j) => `<div class="${a === arq ? 'on' : ''}"><button type="button" data-ar="${j}" aria-pressed="${a === arq}"><b>${esc(a.nome)}</b><small id="ax${j}"></small></button><button type="button" data-tira="${j}" aria-label="Tirar ${esc(a.nome)}">×</button></div>`).join('')}</div>` : ''}
-  <p class="mu">${n > 1 ? `Colunas de <b>${esc(arq.nome)}</b>. O que você mudar aqui vale também para os arquivos com o mesmo cabeçalho.` : 'Confira se cada campo está na coluna certa.'}</p>
+  <div id="prev" style="display:grid;gap:12px"></div>
+  <details id="avc"${lote.some(a => a.ruim) ? ' open' : ''}><summary class="sm mu" style="cursor:pointer;min-height:32px">Ajustar colunas e opções (só se algo vier errado)</summary><div style="display:grid;gap:12px;margin-top:10px">
+  <p class="mu" style="margin:0">${n > 1 ? `Colunas de <b>${esc(arq.nome)}</b>. O que você mudar aqui vale também para os arquivos com o mesmo cabeçalho.` : 'Confira se cada campo está na coluna certa.'}</p>
   ${abas.length > 1 ? `<label class="sm mu">Aba <select class="f" id="cab">${abas.map((a, j) => `<option value="${j}" ${j === i ? 'selected' : ''}>${esc(a[0])}</option>`).join('')}</select></label>` : ''}
   <div class="mp">${C.map(([k, nm]) => `<label>${nm}<select class="f" data-c="${k}"><option value="-1">não tem</option>${cab.map((h, j) => String(h ?? '').trim() ? `<option value="${j}" ${m[k] === j ? 'selected' : ''}>${esc(h)}</option>` : '').join('')}</select></label>`).join('')}</div>
-  <div id="prev" style="display:grid;gap:12px"></div>
-  <label class="sm mu" ${t === 'grade' ? 'hidden' : ''}>Ao gravar <select class="f" id="modo"><option value="rep">substituir os dias ${n > 1 ? 'destes arquivos' : 'deste arquivo'}</option><option value="add">somar ao que já foi importado e atualizar repetidos</option></select></label>
+  <label class="sm mu" ${t === 'grade' ? 'hidden' : ''}>Ao gravar <select class="f" id="modo"><option value="rep">substituir os dias ${n > 1 ? 'destes arquivos' : 'deste arquivo'}</option><option value="add">somar ao que já foi importado e atualizar repetidos</option></select></label></div></details>
   <div class="fl"><button type="button" class="b p" id="grava">Importar</button><button type="button" class="b" id="canc">Cancelar</button><span id="gm" class="sm" role="status"></span></div>`;
   $('modo').value = modoL; previa();
 }
@@ -616,7 +618,7 @@ function previa() {
   const usaSem = t === 'captacao' && [arq.m.pede, arq.m.carreg, arq.m.entrega].some(i => i >= 0 && arq.abas[arq.i][1].slice(arq.ini + 1, arq.ini + 60).some(r => K.diaSem((r || [])[i])));
   $('prev').innerHTML = (usaSem ? `<label class="sm" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">O arquivo traz dia da semana. Contar os últimos 7 dias até <input class="f" type="date" id="dref" value="${arq.dia}"></label>` : '') + (arq.semDt ? `<label class="sm" style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="hok" ${arq.hojeOk ? 'checked' : ''} style="width:20px;height:20px">Este arquivo é todo de hoje: usar ${fd(arq.dia)} em todas as linhas</label>` : '') + (ruim ? `<p class="err">${ruim}</p>` : `<p><b>${nf(x.regs.length)}</b> ${(t === 'captacao' ? 'pedido' : 'registro') + (x.regs.length === 1 ? '' : 's')}${v ? `, ${nf(v)} volumes` : ''}${x.dias.length ? `, de ${fd(x.dias[0])} a ${fd(x.dias[x.dias.length - 1])}` : ''}.${x.semData ? ` <span class="err">${nf(x.semData)} linhas ${t === 'grade' ? 'sem dia da semana reconhecido ficam de fora' : 'sem data: vão entrar com a data de hoje'}.</span>` : ''}${x.antigos ? ` <span class="mu">${nf(x.antigos)} linhas com mais de 45 dias ficam de fora.</span>` : ''}</p>
   <div class="scroll"><table><thead><tr><th>Loja</th><th>Pedido</th><th>${t === 'grade' ? 'Dias' : t === 'captacao' ? 'Captado' : 'Data'}</th>${t === 'captacao' ? '<th>Carregamento</th><th>Entrega</th>' : ''}<th>Rota</th>${t === 'grade' ? '' : `<th>${t === 'separacao' ? 'Status' : 'Volumes ou peso'}</th>`}</tr></thead><tbody>${(t === 'captacao' && x.regs.some(temPed) ? x.regs.filter(temPed) : x.regs).slice(0, 5).map(r => `<tr><td>${esc(r.l || '—')}</td><td>${esc(r.n || '—')}</td><td>${r.w ? r.w.map(x => 'dom seg ter qua qui sex sáb'.split(' ')[x]).join(', ') : r.sd ? '—' : fd(r.d)} ${esc(r.h || '')}</td>${t === 'captacao' ? `<td>${r.cd ? fd(r.cd) + ' ' + esc(r.ch) : 'pela grade'}</td><td>${r.e ? fd(r.e) + ' ' + esc(r.eh) : 'pela grade'}</td>` : ''}<td>${esc(r.r || '—')}</td>${r.w ? '' : `<td>${r.L ? st(r) : r.v ? nf(r.v) : r.p ? nf(r.p) + ' kg' : '0'}</td>`}</tr>`).join('')}</tbody></table></div>`);
-  if (!db) $('gm').textContent = 'Abra no claude.ai com sua conta para gravar.'; else if (!podeEsc) $('gm').textContent = 'Para importar, clique em Entrar para importar (usuário e senha da Torre).';
+  if (!db) $('gm').textContent = 'Abra no claude.ai com sua conta para gravar.'; else if (!podeEsc) $('gm').textContent = 'Seu acesso é só de leitura.';
 }
 async function gravar() {
   if (gravando) return; gravando = true;

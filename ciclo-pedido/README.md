@@ -4,7 +4,7 @@ Acompanha cada pedido da captação até a entrega, cruzando a Torre de Controle
 
 Duas versões do mesmo código:
 
-- **Web (Vercel):** `/ciclo-pedido/` no site da Torre. Abre sem login, só para leitura; para importar ou excluir arquivos, entra com o usuário e senha da Torre; as planilhas importadas ficam no Supabase (`public.ciclo_docs`) e a Torre é lida pela função `public.ciclo_torre`. Estrutura do banco em `supabase/ciclo.sql`.
+- **Web (Vercel):** `/ciclo-pedido/` no site da Torre. Abre sem login; qualquer visitante importa e atualiza arquivos; excluir importações pede o usuário e senha da Torre; as planilhas importadas ficam no Supabase (`public.ciclo_docs`) e a Torre é lida pela função `public.ciclo_torre`. Estrutura do banco em `supabase/ciclo.sql`.
 - **Claude (artifact):** https://claude.ai/artifact/1Yq8L1BJenxo5h2dduM4mu, com o banco do próprio artifact.
 
 As duas têm bancos separados: o que é importado numa não aparece na outra.

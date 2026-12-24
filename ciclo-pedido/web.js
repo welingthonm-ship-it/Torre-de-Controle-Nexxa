@@ -46,7 +46,7 @@
     const b = document.createElement('div'); b.className = 'cw-user';
     if (AUTH.uid) { b.innerHTML = '<span>Entrou como <b></b></span><button type="button">Sair</button>'; b.querySelector('b').textContent = AUTH.usuario;
       b.querySelector('button').onclick = async () => { try { await client.auth.signOut(); } finally { location.reload(); } }; }
-    else { b.innerHTML = '<span>Só leitura</span><button type="button">Entrar para importar</button>';
+    else { b.innerHTML = '<span>Sem login</span><button type="button">Entrar</button>';
       b.querySelector('button').onclick = async () => { let aviso = ''; for (;;) { try { await telaLogin(aviso); } catch (e) { return; } if (await confere()) { location.reload(); return; } aviso = 'Este usuário não tem acesso à Torre.'; } }; }
     (document.body ? Promise.resolve() : new Promise((r) => addEventListener('DOMContentLoaded', r))).then(() => document.body.appendChild(b));
   };
@@ -75,7 +75,8 @@
       id: path.split('/').pop(), path,
       get: async () => { const { data, error } = await client.from('ciclo_docs').select('data').eq('path', path).maybeSingle(); if (error) throw error; return snap(path, data && data.data); },
       set: async (v) => { const { error } = await client.from('ciclo_docs').upsert({ path, data: v, updated_at: new Date().toISOString() }); if (error) { const e = new Error(error.message); e.code = 'not_granted'; throw e; } if (path.startsWith('importacoes/')) avisa(); },
-      delete: async () => { const { error } = await client.from('ciclo_docs').delete().eq('path', path); if (error) throw error; if (path.startsWith('importacoes/')) avisa(); }
+      delete: async () => { if (!AUTH.uid) { try { await telaLogin('Para excluir, entre com o usuário e senha da Torre.'); } catch (e) { const er = new Error('cancelado'); er.code = 'declined'; throw er; } if (await confere()) location.reload(); return; }
+        const { error } = await client.from('ciclo_docs').delete().eq('path', path); if (error) throw error; if (path.startsWith('importacoes/')) avisa(); }
     }),
     collection: (nome) => ({
       onSnapshot: (cb, err) => {
@@ -119,7 +120,7 @@
   const user = {
     id: async () => AUTH.uid || null,
     me: async () => ({ id: AUTH.uid, name: AUTH.usuario }),
-    can: async () => !!AUTH.uid,
+    can: async () => true, // importar e atualizar: aberto a qualquer visitante (excluir pede login)
     profiles: async (ids) => Object.fromEntries((ids || []).filter((i) => i === AUTH.uid).map((i) => [i, { id: i, name: AUTH.usuario }]))
   };
   const downloads = {
