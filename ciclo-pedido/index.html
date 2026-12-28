@@ -178,10 +178,10 @@ dialog{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 24px))
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><div><h2 id="dt"></h2><p class="sm" id="ds"></p></div><button type="button" id="dx">Fechar</button></div><div class="db" id="dc"></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
-<script src="/site/config.js?v=202612281138"></script>
-<script src="/ciclo-pedido/web.js?v=202612281138"></script>
+<script src="/site/config.js?v=202612281142"></script>
+<script src="/ciclo-pedido/web.js?v=202612281142"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="/ciclo-pedido/core.js?v=202612281138"></script>
+<script src="/ciclo-pedido/core.js?v=202612281142"></script>
 <script>
 {
 const K = Ciclo, $ = i => document.getElementById(i), PID = 'unvlfnfgtojduiozsepp';
@@ -609,7 +609,8 @@ function mostraConf() {
   <p class="mu" style="margin:0">${n > 1 ? `Colunas de <b>${esc(arq.nome)}</b>. O que você mudar aqui vale também para os arquivos com o mesmo cabeçalho.` : 'Confira se cada campo está na coluna certa.'}</p>
   ${abas.length > 1 ? `<label class="sm mu">Aba <select class="f" id="cab">${abas.map((a, j) => `<option value="${j}" ${j === i ? 'selected' : ''}>${esc(a[0])}</option>`).join('')}</select></label>` : ''}
   <div class="mp">${C.map(([k, nm]) => `<label>${nm}<select class="f" data-c="${k}"><option value="-1">não tem</option>${cab.map((h, j) => String(h ?? '').trim() ? `<option value="${j}" ${m[k] === j ? 'selected' : ''}>${esc(h)}</option>` : '').join('')}</select></label>`).join('')}</div>
-  <label class="sm mu" ${t === 'grade' ? 'hidden' : ''}>Ao gravar <select class="f" id="modo"><option value="rep">substituir os dias ${n > 1 ? 'destes arquivos' : 'deste arquivo'}</option><option value="add">somar ao que já foi importado e atualizar repetidos</option></select></label></div></details>
+  </div></details>
+  <label class="sm" ${t === 'grade' ? 'hidden' : ''} style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><b>Ao importar</b> <select class="f" id="modo" style="max-width:100%"><option value="rep">substituir o que já foi importado nos dias ${n > 1 ? 'destes arquivos' : 'deste arquivo'}</option><option value="add">somar ao que já foi importado e atualizar repetidos</option></select></label>
   <div class="fl"><button type="button" class="b p" id="grava">Importar</button><button type="button" class="b" id="canc">Cancelar</button><span id="gm" class="sm" role="status"></span></div>`;
   $('modo').value = modoL; previa();
 }
