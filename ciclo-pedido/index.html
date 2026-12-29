@@ -124,7 +124,7 @@ table.lin .ob,table.lin .tal{margin-left:6px}table.lin .tal{display:inline-block
 @media(max-width:760px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 4px 3px 8em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;color:var(--mu);font-size:13px}}
 </style>
 <section id="v-pedidos" class="box" hidden>
-<div class="hd"><h2 id="lt">Pedidos</h2><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="b" id="pdfr">PDF por rede</button><button type="button" class="b" id="xls">Baixar Excel</button></span></div>
+<div class="hd"><h2 id="lt">Pedidos</h2><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="b" id="pdfr">PDF por rede</button><button type="button" class="b" id="pdfe">Programação de entregas</button><button type="button" class="b" id="xls">Baixar Excel</button></span></div>
 <div class="fl"><input class="f" id="q" type="search" placeholder="Pedido, loja, cliente ou rota" aria-label="Buscar"><select class="f" id="fe" aria-label="Etapa"></select><select class="f" id="fa" aria-label="Alerta"></select><select class="f" id="fd" aria-label="Dia de carregamento"></select><select class="f" id="fr" aria-label="Rede"></select><select class="f" id="ft" aria-label="Transportadora"></select><button type="button" class="b" id="lim">Limpar</button></div>
 <div class="av" id="cxi" hidden style="background:var(--soft);border-color:#CDE5D5;color:var(--g1)"></div><p class="sm mu" id="msgx" role="status"></p>
 <div class="tw"><table class="stack lin"><thead><tr><th>Loja</th><th>Pedido</th><th>Etapa</th><th>Rota</th><th>Captado</th><th>Carrega</th><th>Saiu do CD</th><th>Entrega</th><th>Chegada</th></tr></thead><tbody id="tb"></tbody></table></div>
@@ -175,13 +175,17 @@ dialog{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 24px))
 .tl li::before{content:"";width:14px;height:14px;border-radius:50%;margin-top:4px;background:#fff;border:2px solid #B9C8BE}.tl li.on::before{background:var(--c);border-color:var(--c)}
 .tl li:not(:last-child)::after{content:"";position:absolute;left:6px;top:22px;bottom:-2px;width:2px;background:#DCE6DF}.tl b{font-weight:600}.tl li:not(.on) b{color:var(--mu);font-weight:500}.tl small{display:block;color:var(--mu);font-size:13.5px}
 </style>
+<dialog id="dpe" aria-labelledby="dpet"><div class="dh"><div><h2 id="dpet">Programação de entregas por rede</h2><p class="sm">PDF no modelo enviado às lojas, com o status da Torre. Filtra pela data de entrega da grade.</p></div><button type="button" id="dpex">Fechar</button></div><div class="db" style="display:grid;gap:12px">
+<label class="sm"><b>Rede</b><br><select class="f" id="per_r" style="min-width:260px"></select></label>
+<div style="display:flex;gap:12px;flex-wrap:wrap"><label class="sm"><b>Entrega da grade de</b><br><input class="f" type="date" id="per_d1"></label><label class="sm"><b>até</b><br><input class="f" type="date" id="per_d2"></label></div>
+<p class="sm mu" id="per_n"></p><div><button type="button" class="b p" id="per_g">Gerar PDF</button></div><p class="sm" id="per_m" role="status"></p></div></dialog>
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><div><h2 id="dt"></h2><p class="sm" id="ds"></p></div><button type="button" id="dx">Fechar</button></div><div class="db" id="dc"></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
-<script src="/site/config.js?v=202612281142"></script>
-<script src="/ciclo-pedido/web.js?v=202612281142"></script>
+<script src="/site/config.js?v=202612291209"></script>
+<script src="/ciclo-pedido/web.js?v=202612291209"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="/ciclo-pedido/core.js?v=202612281142"></script>
+<script src="/ciclo-pedido/core.js?v=202612291209"></script>
 <script>
 {
 const K = Ciclo, $ = i => document.getElementById(i), PID = 'unvlfnfgtojduiozsepp';
@@ -738,6 +742,91 @@ async function pdfRede(msg) {
     await dl.save({ filename: 'Resumo por rede ' + K.iso(new Date()) + '.pdf', data: doc.output('blob') }); msg.textContent = 'PDF salvo: ' + redes.length + (redes.length === 1 ? ' rede.' : ' redes.');
   } catch (e) { msg.textContent = e && e.code === 'declined' ? 'Download cancelado.' : 'Não foi possível gerar o PDF (' + (e && e.message || 'erro') + ').'; console.error(e); }
 }
+
+/* ---------- programação de entregas por rede (modelo das lojas) ---------- */
+const PE = {
+  antes: o => (o.gr && o.gr.e) || o.pedEntrega || o.de || '',
+  linha(o) {
+    const hj = HJ(), b = obsDe(o), antes = PE.antes(o); let prev = o.de || antes, hora = o.deH || (o.gr && o.gr.e === prev ? o.gr.x.he || '' : '');
+    if (b && b.tipo !== '24h' && b.quando) { prev = b.quando.slice(0, 10); hora = b.quando.slice(11, 16); }
+    let st, k;
+    if (o.et === 'entregue') { st = o.dev ? 'Devolução total' : 'Entregue' + (o.cheg ? ' ' + o.cheg.slice(11, 16) : ''); k = o.dev ? 'red' : 'ent'; if (o.cheg) prev = o.cheg.slice(0, 10); }
+    else if (o.et === 'rota' && o.cheg) { st = 'No cliente ' + o.cheg.slice(11, 16); k = 'cli'; }
+    else if (prev > hj) { st = 'Conforme programação'; k = 'prog'; }
+    else if (o.et === 'rota') { st = 'Em rota'; k = 'rota'; }
+    else if (o.et === 'captacao') { st = 'Aguardando programação'; k = 'red'; }
+    else if (o.post && o.post !== 'atraso') { st = 'Aguardando veículo'; k = 'red'; }
+    else { st = 'Conforme programação'; k = 'prog'; }
+    if (!prev || prev < antes) prev = prev || antes;
+    const at = antes && prev ? Math.max(0, Math.round((new Date(prev) - new Date(antes)) / 864e5)) * 24 : 0;
+    return { loja: o.loja, rota: o.rota || '—', un: (o.cliente || '').trim(), antes, prev, hora: (hora || '').slice(0, 5) || '-', at, st, k };
+  },
+  base(rede, d1, d2) { return R.filter(o => !['grade', 'cancelado', 'semreg'].includes(o.et) && (!rede || o.rede === rede)).filter(o => { const a = PE.antes(o); return a && (!d1 || a >= d1) && (!d2 || a <= d2); }); }
+};
+function peConta() { const r = $('per_r').value, l = PE.base(r, $('per_d1').value, $('per_d2').value); $('per_n').textContent = l.length ? nf(l.length) + ' entregas' + (r ? '' : ' em ' + new Set(l.map(o => o.rede)).size + ' redes') + ' com esses filtros (dados carregados no portal).' : 'Nenhuma entrega com esses filtros nos dados carregados no portal. Amplie o período do portal se precisar.'; }
+$('pdfe').onclick = () => { const redes = [...new Set(R.filter(o => o.et !== 'grade').map(o => o.rede).filter(Boolean))].sort();
+  const v = $('per_r').value; $('per_r').innerHTML = '<option value="">Todas as redes (uma seção por rede)</option>' + redes.map(r => `<option value="${esc(r)}">${esc(r + ' · ' + nomeRede(r))}</option>`).join(''); $('per_r').value = v;
+  if (!$('per_d1').value) { const h = HJ(); $('per_d1').value = h; $('per_d2').value = K.iso(new Date(Date.now() + 2 * 864e5)); }
+  $('per_m').textContent = ''; peConta(); $('dpe').showModal(); };
+$('dpex').onclick = () => $('dpe').close(); ['per_r', 'per_d1', 'per_d2'].forEach(i => $(i).onchange = peConta);
+$('per_g').onclick = async () => {
+  const msg = $('per_m'), rede = $('per_r').value, d1 = $('per_d1').value, d2 = $('per_d2').value;
+  if (!dl) { msg.textContent = 'Download indisponível aqui.'; return; }
+  const base = PE.base(rede, d1, d2); if (!base.length) { msg.textContent = 'Nenhuma entrega com esses filtros.'; return; }
+  msg.textContent = 'Gerando o PDF…';
+  try {
+    await lib(new URL('jspdf.umd.min.js', document.baseURI).href, 'jspdf');
+    const { jsPDF } = window.jspdf, W = 738, H = 932, doc = new jsPDF({ unit: 'pt', format: [W, H] });
+    const DK = [18, 48, 43], GR = [14, 107, 79], OR = [232, 130, 58], GT = [91, 102, 115], X0 = 22, X1 = W - 22;
+    const STY = { ent: [[227, 244, 234], [27, 107, 58]], rota: [[220, 235, 250], [31, 78, 140]], cli: [[224, 242, 241], [15, 110, 99]], red: [[251, 227, 229], [180, 35, 24]], prog: [[232, 236, 235], [68, 80, 92]] };
+    const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'], MES = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
+    const tor = torreEm ? quando(new Date(torreEm)) : quando(new Date());
+    const cx = { ANTES: [X0 + 333, X0 + 388], PREVISTA: [X0 + 393, X0 + 458], HORA: [X0 + 463, X0 + 520], ATRASO: [X0 + 525, X0 + 565], STATUS: [X0 + 570, X1] };
+    const fit = (t, w) => { t = String(t || ''); while (t.length > 3 && doc.getTextWidth(t) > w) t = t.slice(0, -2); return t; };
+    const redes = [...new Set(base.map(o => o.rede))].sort((a, b) => nomeRede(a).localeCompare(nomeRede(b)));
+    let primeira = true;
+    for (const r of redes) {
+      const L = base.filter(o => o.rede === r).map(PE.linha).sort((a, b) => (a.prev + a.hora + a.loja).localeCompare(b.prev + b.hora + b.loja));
+      const nome = nomeRede(r).toUpperCase(), mes = MES[+(d1 || HJ()).slice(5, 7) - 1] + ' ' + (d1 || HJ()).slice(0, 4);
+      if (!primeira) doc.addPage(); primeira = false; let pg = 1, y;
+      const topo = () => { doc.setFillColor(...DK); doc.rect(0, 0, W, 108, 'F'); doc.setFillColor(...OR); doc.rect(0, 0, 7, 108, 'F');
+        doc.setTextColor(159, 227, 200); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(nome, X0 + 2, 28); doc.text(mes, X1, 28, { align: 'right' });
+        doc.setTextColor(255); doc.setFontSize(29); doc.text('Programação de entregas', X0 + 2, 62);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(13); doc.text('Confira a data, o horário previstos e o status da sua loja · Torre às ' + tor, X0 + 2, 87); return 130; };
+      const rod = () => { doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...GT); doc.text(L.length + ' entregas  /  ' + nome, X0, H - 30); doc.setTextColor(...GR); doc.text(String(pg), X1, H - 30, { align: 'right' });
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...GT); doc.text('O atraso indica a diferença entre a data original (grade) e a prevista. Status conforme a Torre de Controle às ' + tor + '.', X0, H - 16); };
+      y = topo();
+      const porDia = new Map(); L.forEach(x => { if (!porDia.has(x.prev)) porDia.set(x.prev, []); porDia.get(x.prev).push(x); });
+      const RH = 43;
+      for (const [dia, lst] of porDia) { let i = 0;
+        while (i < lst.length) {
+          if (y - 0 + 60 + RH > H - 50) { rod(); doc.addPage(); pg++; y = 30; }
+          const dd = new Date(dia + 'T12:00'); doc.setTextColor(...GR); doc.setFont('helvetica', 'bold'); doc.setFontSize(19); doc.text(DIAS[dd.getDay()] + ', ' + fd(dia) + (i ? ' (cont.)' : ''), X0, y + 20);
+          doc.setTextColor(...GT); doc.setFontSize(10.5); doc.text(lst.length + ' entrega' + (lst.length > 1 ? 's' : ''), X1, y + 17, { align: 'right' });
+          y += 34; doc.setFillColor(...DK); doc.roundedRect(X0, y, X1 - X0, 26, 4, 4, 'F'); doc.setTextColor(255); doc.setFontSize(8);
+          doc.text('LOJA / ROTA', X0 + 8, y + 16); doc.text('UNIDADE', X0 + 98, y + 16); for (const c of ['ANTES', 'PREVISTA', 'HORA', 'ATRASO', 'STATUS']) doc.text(c, (cx[c][0] + cx[c][1]) / 2, y + 16, { align: 'center' });
+          y += 26;
+          while (i < lst.length && y + RH <= H - 50) { const x = lst[i], t = y;
+            doc.setFillColor(...(i % 2 ? [255, 255, 255] : [241, 245, 243])); doc.rect(X0, t, X1 - X0, RH, 'F');
+            doc.setFillColor(220, 239, 229); doc.rect(cx.ANTES[0], t, cx.ANTES[1] - cx.ANTES[0], RH, 'F');
+            doc.setFillColor(...(x.at ? [249, 220, 220] : [220, 239, 229])); doc.rect(cx.PREVISTA[0], t, cx.PREVISTA[1] - cx.PREVISTA[0], RH, 'F');
+            doc.setTextColor(...DK); doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text(x.loja, X0 + 8, t + 18); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...GT); doc.text(x.rota, X0 + 8, t + 30);
+            doc.setTextColor(...DK); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(fit(x.un, 228), X0 + 98, t + 25);
+            doc.setFontSize(12.5); doc.setTextColor(...GR); doc.text(x.antes ? fd(x.antes) : '-', (cx.ANTES[0] + cx.ANTES[1]) / 2, t + 26, { align: 'center' });
+            doc.setTextColor(...(x.at ? [180, 35, 24] : GR)); doc.text(x.prev ? fd(x.prev) : '-', (cx.PREVISTA[0] + cx.PREVISTA[1]) / 2, t + 26, { align: 'center' });
+            doc.setTextColor(...DK); doc.setFontSize(11); doc.text(x.hora, (cx.HORA[0] + cx.HORA[1]) / 2, t + 26, { align: 'center' });
+            doc.setTextColor(...GT); doc.setFontSize(10.5); doc.text(x.at ? x.at + ' h' : '-', (cx.ATRASO[0] + cx.ATRASO[1]) / 2, t + 26, { align: 'center' });
+            const [bg, fg] = STY[x.k]; doc.setFillColor(...bg); doc.roundedRect(cx.STATUS[0] + 2, t + 4, cx.STATUS[1] - cx.STATUS[0] - 4, RH - 8, 4, 4, 'F');
+            doc.setTextColor(...fg); doc.setFontSize(10); doc.text(fit(x.st, cx.STATUS[1] - cx.STATUS[0] - 10), (cx.STATUS[0] + cx.STATUS[1]) / 2, t + 26, { align: 'center' });
+            doc.setDrawColor(221, 229, 225); doc.setLineWidth(.6); doc.line(X0, t + RH, X1, t + RH); y = t + RH; i++; }
+          y += 16; }
+      }
+      rod();
+    }
+    const nomeArq = (rede ? nomeRede(rede) : 'Todas as redes') + ' - programacao de entregas ' + (d1 || '') + (d2 && d2 !== d1 ? ' a ' + d2 : '') + '.pdf';
+    await dl.save({ filename: nomeArq.replace(/[^\w .-]/g, ''), data: doc.output('blob') }); msg.textContent = 'PDF salvo: ' + nf(base.length) + ' entregas, ' + redes.length + (redes.length === 1 ? ' rede.' : ' redes.');
+  } catch (e) { msg.textContent = e && e.code === 'declined' ? 'Download cancelado.' : 'Não foi possível gerar o PDF (' + (e && e.message || 'erro') + ').'; console.error(e); }
+};
 $('pdfr').onclick = () => pdfRede($('msgx')); $('pdfp').onclick = () => pdfRede($('rm')); $('pdfq').onclick = () => pdfRede($('rmsg'));
 
 /* ---------- eventos ---------- */
