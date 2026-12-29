@@ -106,9 +106,9 @@
     if (msg) m.textContent = msg;
     f.onsubmit = async (e) => {
       e.preventDefault(); m.textContent = 'Entrando…';
-      const u = f.u.value.trim().toLowerCase();
+      let u = f.u.value.trim().toLowerCase(); if (!u.includes('@')) u = u.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '');
       const email = u.includes('@') ? u : u + '@' + (SB.dominio || 'torre-nexxa.com');
-      const {error} = await client.auth.signInWithPassword({email, password: f.s.value});
+      const {error} = await client.auth.signInWithPassword({email, password: f.s.value.trim()});
       if (error) { m.textContent = 'Usuário ou senha incorretos.'; f.s.value = ''; return; }
       raiz.innerHTML = '<div class="nx-boot">Carregando o portal…</div>'; ok();
     };
