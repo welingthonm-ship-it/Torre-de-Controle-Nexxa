@@ -743,13 +743,13 @@ async function pdfRede(msg) {
 /* ---------- programação de entregas por rede (modelo das lojas) ---------- */
 const PE = {
   // antes: a entrega da grade anterior (a original do pedido); nunca depois da prevista: se a da grade cair depois, vale a entrega anterior da grade
-  // antes: a data de entrega original (do Histórico, da captação ou da grade); nunca depois da prevista
+  // antes: a data de entrega original da grade da rota = o último dia de entrega da grade da loja (na rota do pedido) que não passa da prevista
   antes(o) {
-    const pv = PE.prev(o), h = (o.p && o.p.e) || o.pedEntrega || (o.gr && o.gr.e) || '';
-    if (!h || !pv || h <= pv) return h || pv;
-    const x = (o.gr && o.gr.x) || {}, we = x.we && x.we.length ? x.we : (x.w || []).map(w => (w + (x.tt || 0)) % 7);
-    if (we.length) for (let i = 0; i <= 14; i++) { const d = new Date(pv + 'T12:00'); d.setDate(d.getDate() - i); if (we.includes(d.getDay())) return K.iso(d); }
-    return pv;
+    const pv = PE.prev(o), x = (o.gr && o.gr.x) || null;
+    const we = x ? (x.we && x.we.length ? x.we : (x.w || []).map(w => (w + (x.tt || 0)) % 7)) : [];
+    if (pv && we.length) for (let i = 0; i <= 14; i++) { const d = new Date(pv + 'T12:00'); d.setDate(d.getDate() - i); if (we.includes(d.getDay())) return K.iso(d); }
+    const h = (o.gr && o.gr.e) || (o.p && o.p.e) || o.pedEntrega || '';
+    return !h ? pv : !pv || h <= pv ? h : pv;
   },
   linha(o) {
     const hj = HJ(), p = o.p, t = o.t; let antes = PE.antes(o);
@@ -817,7 +817,7 @@ $('per_g').onclick = async () => {
         doc.setTextColor(255); doc.setFontSize(29); doc.text('Programação de entregas', X0 + 2, 62);
         doc.setFont(F, 'normal'); doc.setFontSize(13); doc.text('Confira a data, o horário previstos e o status da sua loja · Torre às ' + tor, X0 + 2, 87); return 130; };
       const rod = () => { doc.setFont(F, 'bold'); doc.setFontSize(9); doc.setTextColor(...GT); doc.text(L.length + ' entregas  /  ' + nome, X0, H - 30); doc.setTextColor(...GR); doc.text(String(pg), X1, H - 30, { align: 'right' });
-        doc.setFont(F, 'normal'); doc.setFontSize(8); doc.setTextColor(...GT); doc.text('Antes: data de entrega da grade. Prevista: data do Histórico. O atraso é a diferença entre as duas. Status conforme a Torre de Controle às ' + tor.replace(/(\d\d\/\d\d)$/, '$1/' + tq.getFullYear()) + '.', X0, H - 16); };
+        doc.setFont(F, 'normal'); doc.setFontSize(8); doc.setTextColor(...GT); doc.text('Antes: data de entrega original da grade da rota. Prevista: dia programado. O atraso é a diferença entre as duas. Status conforme a Torre de Controle às ' + tor.replace(/(\d\d\/\d\d)$/, '$1/' + tq.getFullYear()) + '.', X0, H - 16); };
       y = topo();
       const porDia = new Map(); L.forEach(x => { if (!porDia.has(x.prev)) porDia.set(x.prev, []); porDia.get(x.prev).push(x); });
       const RH = 43;
