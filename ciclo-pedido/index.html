@@ -182,10 +182,10 @@ dialog{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 24px))
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><div><h2 id="dt"></h2><p class="sm" id="ds"></p></div><button type="button" id="dx">Fechar</button></div><div class="db" id="dc"></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
-<script src="/site/config.js?v=202612291209"></script>
-<script src="/ciclo-pedido/web.js?v=202612291209"></script>
+<script src="/site/config.js?v=202612291231"></script>
+<script src="/ciclo-pedido/web.js?v=202612291231"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="/ciclo-pedido/core.js?v=202612291209"></script>
+<script src="/ciclo-pedido/core.js?v=202612291231"></script>
 <script>
 {
 const K = Ciclo, $ = i => document.getElementById(i), PID = 'unvlfnfgtojduiozsepp';
@@ -753,7 +753,8 @@ const PE = {
     if (o.et === 'entregue') { st = o.dev ? 'Devolução total' : 'Entregue' + (o.cheg ? ' ' + o.cheg.slice(11, 16) : ''); k = o.dev ? 'red' : 'ent'; if (o.cheg) prev = o.cheg.slice(0, 10); }
     else if (o.et === 'rota' && o.cheg) { st = 'No cliente ' + o.cheg.slice(11, 16); k = 'cli'; }
     else if (prev > hj) { st = 'Conforme programação'; k = 'prog'; }
-    else if (o.et === 'rota') { st = 'Em rota'; k = 'rota'; }
+    else if (o.et === 'rota') { st = o.t && o.t.ini ? 'Em rota' : 'Expedido'; k = 'rota'; }
+    else if (o.saida) { st = 'Expedido'; k = 'rota'; }
     else if (o.et === 'captacao') { st = 'Aguardando programação'; k = 'red'; }
     else if (o.post && o.post !== 'atraso') { st = 'Aguardando veículo'; k = 'red'; }
     else { st = 'Conforme programação'; k = 'prog'; }
@@ -777,10 +778,13 @@ $('per_g').onclick = async () => {
   try {
     await lib(new URL('jspdf.umd.min.js', document.baseURI).href, 'jspdf');
     const { jsPDF } = window.jspdf, W = 738, H = 932, doc = new jsPDF({ unit: 'pt', format: [W, H] });
+    let F = 'helvetica';
+    try { if (!PE.fontes) PE.fontes = await Promise.all(['Regular', 'Bold'].map(async w => { const b = new Uint8Array(await (await fetch(new URL('carlito-' + w + '.ttf', document.baseURI).href)).arrayBuffer()); let t = ''; for (let i = 0; i < b.length; i += 32768) t += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(t); }));
+      doc.addFileToVFS('carlito-r.ttf', PE.fontes[0]); doc.addFont('carlito-r.ttf', 'Carlito', 'normal'); doc.addFileToVFS('carlito-b.ttf', PE.fontes[1]); doc.addFont('carlito-b.ttf', 'Carlito', 'bold'); F = 'Carlito'; } catch (e) { PE.fontes = null; }
     const DK = [18, 48, 43], GR = [14, 107, 79], OR = [232, 130, 58], GT = [91, 102, 115], X0 = 22, X1 = W - 22;
     const STY = { ent: [[227, 244, 234], [27, 107, 58]], rota: [[220, 235, 250], [31, 78, 140]], cli: [[224, 242, 241], [15, 110, 99]], red: [[251, 227, 229], [180, 35, 24]], prog: [[232, 236, 235], [68, 80, 92]] };
     const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'], MES = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
-    const tor = torreEm ? quando(new Date(torreEm)) : quando(new Date());
+    const tq = new Date(torreEm || Date.now()), tor = tq.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' de ' + tq.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
     const cx = { ANTES: [X0 + 333, X0 + 388], PREVISTA: [X0 + 393, X0 + 458], HORA: [X0 + 463, X0 + 520], ATRASO: [X0 + 525, X0 + 565], STATUS: [X0 + 570, X1] };
     const fit = (t, w) => { t = String(t || ''); while (t.length > 3 && doc.getTextWidth(t) > w) t = t.slice(0, -2); return t; };
     const redes = [...new Set(base.map(o => o.rede))].sort((a, b) => nomeRede(a).localeCompare(nomeRede(b)));
@@ -790,18 +794,18 @@ $('per_g').onclick = async () => {
       const nome = nomeRede(r).toUpperCase(), mes = MES[+(d1 || HJ()).slice(5, 7) - 1] + ' ' + (d1 || HJ()).slice(0, 4);
       if (!primeira) doc.addPage(); primeira = false; let pg = 1, y;
       const topo = () => { doc.setFillColor(...DK); doc.rect(0, 0, W, 108, 'F'); doc.setFillColor(...OR); doc.rect(0, 0, 7, 108, 'F');
-        doc.setTextColor(159, 227, 200); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(nome, X0 + 2, 28); doc.text(mes, X1, 28, { align: 'right' });
+        doc.setTextColor(159, 227, 200); doc.setFont(F, 'bold'); doc.setFontSize(13); doc.text(nome, X0 + 2, 28); doc.text(mes, X1, 28, { align: 'right' });
         doc.setTextColor(255); doc.setFontSize(29); doc.text('Programação de entregas', X0 + 2, 62);
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(13); doc.text('Confira a data, o horário previstos e o status da sua loja · Torre às ' + tor, X0 + 2, 87); return 130; };
-      const rod = () => { doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...GT); doc.text(L.length + ' entregas  /  ' + nome, X0, H - 30); doc.setTextColor(...GR); doc.text(String(pg), X1, H - 30, { align: 'right' });
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...GT); doc.text('O atraso indica a diferença entre a data original (grade) e a prevista. Status conforme a Torre de Controle às ' + tor + '.', X0, H - 16); };
+        doc.setFont(F, 'normal'); doc.setFontSize(13); doc.text('Confira a data, o horário previstos e o status da sua loja · Torre às ' + tor, X0 + 2, 87); return 130; };
+      const rod = () => { doc.setFont(F, 'bold'); doc.setFontSize(9); doc.setTextColor(...GT); doc.text(L.length + ' entregas  /  ' + nome, X0, H - 30); doc.setTextColor(...GR); doc.text(String(pg), X1, H - 30, { align: 'right' });
+        doc.setFont(F, 'normal'); doc.setFontSize(8); doc.setTextColor(...GT); doc.text('O atraso indica a diferença entre a data original (grade) e a prevista. Status conforme a Torre de Controle às ' + tor.replace(/(\d\d\/\d\d)$/, '$1/' + tq.getFullYear()) + '.', X0, H - 16); };
       y = topo();
       const porDia = new Map(); L.forEach(x => { if (!porDia.has(x.prev)) porDia.set(x.prev, []); porDia.get(x.prev).push(x); });
       const RH = 43;
       for (const [dia, lst] of porDia) { let i = 0;
         while (i < lst.length) {
           if (y - 0 + 60 + RH > H - 50) { rod(); doc.addPage(); pg++; y = 30; }
-          const dd = new Date(dia + 'T12:00'); doc.setTextColor(...GR); doc.setFont('helvetica', 'bold'); doc.setFontSize(19); doc.text(DIAS[dd.getDay()] + ', ' + fd(dia) + (i ? ' (cont.)' : ''), X0, y + 20);
+          const dd = new Date(dia + 'T12:00'); doc.setTextColor(...GR); doc.setFont(F, 'bold'); doc.setFontSize(19); doc.text(DIAS[dd.getDay()] + ', ' + fd(dia) + (i ? ' (cont.)' : ''), X0, y + 20);
           doc.setTextColor(...GT); doc.setFontSize(10.5); doc.text(lst.length + ' entrega' + (lst.length > 1 ? 's' : ''), X1, y + 17, { align: 'right' });
           y += 34; doc.setFillColor(...DK); doc.roundedRect(X0, y, X1 - X0, 26, 4, 4, 'F'); doc.setTextColor(255); doc.setFontSize(8);
           doc.text('LOJA / ROTA', X0 + 8, y + 16); doc.text('UNIDADE', X0 + 98, y + 16); for (const c of ['ANTES', 'PREVISTA', 'HORA', 'ATRASO', 'STATUS']) doc.text(c, (cx[c][0] + cx[c][1]) / 2, y + 16, { align: 'center' });
@@ -810,8 +814,8 @@ $('per_g').onclick = async () => {
             doc.setFillColor(...(i % 2 ? [255, 255, 255] : [241, 245, 243])); doc.rect(X0, t, X1 - X0, RH, 'F');
             doc.setFillColor(220, 239, 229); doc.rect(cx.ANTES[0], t, cx.ANTES[1] - cx.ANTES[0], RH, 'F');
             doc.setFillColor(...(x.at ? [249, 220, 220] : [220, 239, 229])); doc.rect(cx.PREVISTA[0], t, cx.PREVISTA[1] - cx.PREVISTA[0], RH, 'F');
-            doc.setTextColor(...DK); doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text(x.loja, X0 + 8, t + 18); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...GT); doc.text(x.rota, X0 + 8, t + 30);
-            doc.setTextColor(...DK); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(fit(x.un, 228), X0 + 98, t + 25);
+            doc.setTextColor(...DK); doc.setFont(F, 'bold'); doc.setFontSize(11); doc.text(x.loja, X0 + 8, t + 18); doc.setFont(F, 'normal'); doc.setFontSize(8.5); doc.setTextColor(...GT); doc.text(x.rota, X0 + 8, t + 30);
+            doc.setTextColor(...DK); doc.setFont(F, 'bold'); doc.setFontSize(10); doc.text(fit(x.un, 228), X0 + 98, t + 25);
             doc.setFontSize(12.5); doc.setTextColor(...GR); doc.text(x.antes ? fd(x.antes) : '-', (cx.ANTES[0] + cx.ANTES[1]) / 2, t + 26, { align: 'center' });
             doc.setTextColor(...(x.at ? [180, 35, 24] : GR)); doc.text(x.prev ? fd(x.prev) : '-', (cx.PREVISTA[0] + cx.PREVISTA[1]) / 2, t + 26, { align: 'center' });
             doc.setTextColor(...DK); doc.setFontSize(11); doc.text(x.hora, (cx.HORA[0] + cx.HORA[1]) / 2, t + 26, { align: 'center' });
