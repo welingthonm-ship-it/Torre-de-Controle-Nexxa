@@ -182,10 +182,10 @@ dialog{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 24px))
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><div><h2 id="dt"></h2><p class="sm" id="ds"></p></div><button type="button" id="dx">Fechar</button></div><div class="db" id="dc"></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
-<script src="/site/config.js?v=202612291242"></script>
-<script src="/ciclo-pedido/web.js?v=202612291242"></script>
+<script src="/site/config.js?v=202612291251"></script>
+<script src="/ciclo-pedido/web.js?v=202612291251"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="/ciclo-pedido/core.js?v=202612291242"></script>
+<script src="/ciclo-pedido/core.js?v=202612291251"></script>
 <script>
 {
 const K = Ciclo, $ = i => document.getElementById(i), PID = 'unvlfnfgtojduiozsepp';
@@ -745,22 +745,22 @@ async function pdfRede(msg) {
 
 /* ---------- programação de entregas por rede (modelo das lojas) ---------- */
 const PE = {
-  antes: o => (o.gr && o.gr.e) || o.pedEntrega || o.de || '',
+  antes: o => (o.gr && o.gr.e) || '',
   linha(o) {
-    const hj = HJ(), b = obsDe(o), antes = PE.antes(o); let prev = o.de || antes, hora = o.deH || (o.gr && o.gr.e === prev ? o.gr.x.he || '' : '');
-    if (b && b.tipo !== '24h' && b.quando) { prev = b.quando.slice(0, 10); hora = b.quando.slice(11, 16); }
+    const hj = HJ(), antes = PE.antes(o), p = o.p, t = o.t;
+    // prevista: a data de entrega do Histórico (programação); sem Histórico, a planejada do portal
+    let prev = (p && p.e) || o.de || antes, hora = (p && p.e && p.eh) || (!p || !p.e ? o.deH : '') || '';
+    // status: o da Torre de Controle
     let st, k;
-    if (o.et === 'entregue') { st = o.dev ? 'Devolução total' : 'Entregue' + (o.cheg ? ' ' + o.cheg.slice(11, 16) : ''); k = o.dev ? 'red' : 'ent'; if (o.cheg) prev = o.cheg.slice(0, 10); }
-    else if (o.et === 'rota' && o.cheg) { st = 'No cliente ' + o.cheg.slice(11, 16); k = 'cli'; }
+    if (t && t.sit && t.sit !== 'Pendente') { st = t.sit === 'Devolução total' ? 'Devolução total' : 'Entregue' + (t.ch ? ' ' + t.ch.slice(11, 16) : ''); k = t.sit === 'Devolução total' ? 'red' : 'ent'; }
+    else if (t && t.ch) { st = 'No cliente ' + t.ch.slice(11, 16); k = 'cli'; }
+    else if (t && t.saiu) { st = 'Em rota'; k = 'rota'; }
     else if (prev > hj) { st = 'Conforme programação'; k = 'prog'; }
-    else if (o.et === 'rota') { st = o.t && o.t.ini ? 'Em rota' : 'Expedido'; k = 'rota'; }
-    else if (o.saida) { st = 'Expedido'; k = 'rota'; }
-    else if (o.et === 'captacao') { st = 'Aguardando programação'; k = 'red'; }
-    else if (o.post && o.post !== 'atraso') { st = 'Aguardando veículo'; k = 'red'; }
-    else { st = 'Conforme programação'; k = 'prog'; }
-    if (!prev || prev < antes) prev = prev || antes;
+    else if (t && p && p.sa) { st = 'Expedido'; k = 'rota'; }
+    else if (t) { st = 'Aguardando saída'; k = 'red'; }
+    else { st = 'Sem registro na Torre'; k = 'prog'; }
     const at = antes && prev ? Math.max(0, Math.round((new Date(prev) - new Date(antes)) / 864e5)) * 24 : 0;
-    return { loja: o.loja, rota: o.rota || '—', un: (o.cliente || '').trim(), antes, prev, hora: (hora || '').slice(0, 5) || '-', at, st, k };
+    return { loja: o.loja, rota: o.rota || '—', un: (o.cliente || '').trim(), antes, prev, hora: String(hora).slice(0, 5) || '-', at, st, k };
   },
   base(rede, d1, d2) { return R.filter(o => !['grade', 'cancelado', 'semreg'].includes(o.et) && (!rede || o.rede === rede)).filter(o => { const a = PE.antes(o); return a && (!d1 || a >= d1) && (!d2 || a <= d2); }); }
 };
@@ -798,7 +798,7 @@ $('per_g').onclick = async () => {
         doc.setTextColor(255); doc.setFontSize(29); doc.text('Programação de entregas', X0 + 2, 62);
         doc.setFont(F, 'normal'); doc.setFontSize(13); doc.text('Confira a data, o horário previstos e o status da sua loja · Torre às ' + tor, X0 + 2, 87); return 130; };
       const rod = () => { doc.setFont(F, 'bold'); doc.setFontSize(9); doc.setTextColor(...GT); doc.text(L.length + ' entregas  /  ' + nome, X0, H - 30); doc.setTextColor(...GR); doc.text(String(pg), X1, H - 30, { align: 'right' });
-        doc.setFont(F, 'normal'); doc.setFontSize(8); doc.setTextColor(...GT); doc.text('O atraso indica a diferença entre a data original (grade) e a prevista. Status conforme a Torre de Controle às ' + tor.replace(/(\d\d\/\d\d)$/, '$1/' + tq.getFullYear()) + '.', X0, H - 16); };
+        doc.setFont(F, 'normal'); doc.setFontSize(8); doc.setTextColor(...GT); doc.text('Antes: data de entrega da grade. Prevista: data do Histórico. O atraso é a diferença entre as duas. Status conforme a Torre de Controle às ' + tor.replace(/(\d\d\/\d\d)$/, '$1/' + tq.getFullYear()) + '.', X0, H - 16); };
       y = topo();
       const porDia = new Map(); L.forEach(x => { if (!porDia.has(x.prev)) porDia.set(x.prev, []); porDia.get(x.prev).push(x); });
       const RH = 43;
