@@ -743,12 +743,12 @@ async function pdfRede(msg) {
 /* ---------- programação de entregas por rede (modelo das lojas) ---------- */
 const PE = {
   // antes: a entrega da grade anterior (a original do pedido); nunca depois da prevista: se a da grade cair depois, vale a entrega anterior da grade
+  // antes: a data de entrega original (do Histórico, da captação ou da grade); nunca depois da prevista
   antes(o) {
-    const g = o.gr; if (!g || !g.e) return '';
-    const pv = (o.p && o.p.e) || o.de || ''; if (!pv || g.e <= pv) return g.e;
-    const x = g.x || {}, we = x.we && x.we.length ? x.we : (x.w || []).map(w => (w + (x.tt || 0)) % 7);
-    if (!we.length) return pv;
-    for (let i = 0; i <= 14; i++) { const d = new Date(pv + 'T12:00'); d.setDate(d.getDate() - i); if (we.includes(d.getDay())) return K.iso(d); }
+    const pv = PE.prev(o), h = (o.p && o.p.e) || o.pedEntrega || (o.gr && o.gr.e) || '';
+    if (!h || !pv || h <= pv) return h || pv;
+    const x = (o.gr && o.gr.x) || {}, we = x.we && x.we.length ? x.we : (x.w || []).map(w => (w + (x.tt || 0)) % 7);
+    if (we.length) for (let i = 0; i <= 14; i++) { const d = new Date(pv + 'T12:00'); d.setDate(d.getDate() - i); if (we.includes(d.getDay())) return K.iso(d); }
     return pv;
   },
   linha(o) {
@@ -768,7 +768,18 @@ const PE = {
     const at = antes && prev ? Math.max(0, Math.round((new Date(prev) - new Date(antes)) / 864e5)) * 24 : 0;
     return { loja: o.loja, rota: o.rota || '—', un: (o.cliente || '').trim(), antes, prev, hora: String(hora).slice(0, 5) || '-', at, st, k };
   },
-  prev: o => (o.p && o.p.e) || o.de || '',
+  // prevista: o dia programado = carregamento do Histórico + trânsito da grade; com chegada na Torre, o dia da chegada
+  prev(o) {
+    if (o.t && o.t.ch) return o.t.ch.slice(0, 10);
+    if (!o.p || !o.carreg) return o.de || '';
+    const hm = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; }, base = r => (r || '').replace(/-[A-Z0-9]$/, '');
+    const x = o.gr && o.gr.x, c = hm(o.carregH) || 0, d0 = new Date(o.carreg + 'T12:00');
+    if (x && base(x.r) === base(o.rota) && hm(x.h) != null && hm(x.he) != null && x.tt != null) {
+      let dur = x.tt * 1440 + hm(x.he) - hm(x.h); if (dur < 0) dur += 1440;
+      const a = c + dur, dia = Math.floor(a / 1440), min = a % 1440; d0.setDate(d0.getDate() + dia + (min <= hm(x.he) + 240 ? 0 : 1)); return K.iso(d0);
+    }
+    if (c >= 16 * 60) d0.setDate(d0.getDate() + 1); return K.iso(d0);
+  },
   entregue: o => !!(o.t && o.t.sit && o.t.sit !== 'Pendente'),
   base(rede, d1, d2, hoje, sit) { const hj = HJ(); sit = sit === undefined ? $('per_s').value : sit; return R.filter(o => !sit || (sit === 'e') === PE.entregue(o)).filter(o => !['grade', 'cancelado', 'semreg'].includes(o.et) && (!rede || o.rede === rede)).filter(o => { const a = PE.antes(o); return a && (!d1 || a >= d1) && (!d2 || a <= d2) || hoje && PE.prev(o) === hj; }); }
 };
