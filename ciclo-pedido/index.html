@@ -183,10 +183,10 @@ dialog{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 24px))
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><div><h2 id="dt"></h2><p class="sm" id="ds"></p></div><button type="button" id="dx">Fechar</button></div><div class="db" id="dc"></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
-<script src="/site/config.js?v=202612291255"></script>
-<script src="/ciclo-pedido/web.js?v=202612291255"></script>
+<script src="/site/config.js?v=202612291301"></script>
+<script src="/ciclo-pedido/web.js?v=202612291301"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="/ciclo-pedido/core.js?v=202612291255"></script>
+<script src="/ciclo-pedido/core.js?v=202612291301"></script>
 <script>
 {
 const K = Ciclo, $ = i => document.getElementById(i), PID = 'unvlfnfgtojduiozsepp';
@@ -746,9 +746,17 @@ async function pdfRede(msg) {
 
 /* ---------- programação de entregas por rede (modelo das lojas) ---------- */
 const PE = {
-  antes: o => (o.gr && o.gr.e) || '',
+  // antes: a entrega da grade anterior (a original do pedido); nunca depois da prevista: se a da grade cair depois, vale a entrega anterior da grade
+  antes(o) {
+    const g = o.gr; if (!g || !g.e) return '';
+    const pv = (o.p && o.p.e) || o.de || ''; if (!pv || g.e <= pv) return g.e;
+    const x = g.x || {}, we = x.we && x.we.length ? x.we : (x.w || []).map(w => (w + (x.tt || 0)) % 7);
+    if (!we.length) return pv;
+    for (let i = 0; i <= 14; i++) { const d = new Date(pv + 'T12:00'); d.setDate(d.getDate() - i); if (we.includes(d.getDay())) return K.iso(d); }
+    return pv;
+  },
   linha(o) {
-    const hj = HJ(), antes = PE.antes(o), p = o.p, t = o.t;
+    const hj = HJ(), p = o.p, t = o.t; let antes = PE.antes(o);
     // prevista: a data de entrega do Histórico (programação); sem Histórico, a planejada do portal
     let prev = PE.prev(o) || antes, hora = (p && p.e && p.eh) || (!p || !p.e ? o.deH : '') || '';
     // status: o da Torre de Controle
@@ -760,6 +768,7 @@ const PE = {
     else if (t && p && p.sa) { st = 'Expedido'; k = 'rota'; }
     else if (t) { st = 'Aguardando saída'; k = 'red'; }
     else { st = 'Sem registro na Torre'; k = 'prog'; }
+    if (antes && prev && antes > prev) antes = prev;
     const at = antes && prev ? Math.max(0, Math.round((new Date(prev) - new Date(antes)) / 864e5)) * 24 : 0;
     return { loja: o.loja, rota: o.rota || '—', un: (o.cliente || '').trim(), antes, prev, hora: String(hora).slice(0, 5) || '-', at, st, k };
   },
