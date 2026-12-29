@@ -176,6 +176,7 @@ dialog{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 24px))
 <dialog id="dpe" aria-labelledby="dpet"><div class="dh"><div><h2 id="dpet">Programação de entregas por rede</h2><p class="sm">PDF no modelo enviado às lojas, com o status da Torre. Filtra pela data de entrega da grade.</p></div><button type="button" id="dpex">Fechar</button></div><div class="db" style="display:grid;gap:12px">
 <label class="sm"><b>Rede</b><br><select class="f" id="per_r" style="min-width:260px"></select></label>
 <div style="display:flex;gap:12px;flex-wrap:wrap"><label class="sm"><b>Entrega da grade de</b><br><input class="f" type="date" id="per_d1"></label><label class="sm"><b>até</b><br><input class="f" type="date" id="per_d2"></label></div>
+<label class="sm" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="per_h" style="margin-top:3px"><span><b>Incluir as entregas planejadas para hoje</b> (data de entrega do Histórico), mesmo com a data da grade original fora do filtro</span></label>
 <p class="sm mu" id="per_n"></p><div><button type="button" class="b p" id="per_g">Gerar PDF</button></div><p class="sm" id="per_m" role="status"></p></div></dialog>
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><div><h2 id="dt"></h2><p class="sm" id="ds"></p></div><button type="button" id="dx">Fechar</button></div><div class="db" id="dc"></div></dialog>
 
@@ -744,7 +745,7 @@ const PE = {
   linha(o) {
     const hj = HJ(), antes = PE.antes(o), p = o.p, t = o.t;
     // prevista: a data de entrega do Histórico (programação); sem Histórico, a planejada do portal
-    let prev = (p && p.e) || o.de || antes, hora = (p && p.e && p.eh) || (!p || !p.e ? o.deH : '') || '';
+    let prev = PE.prev(o) || antes, hora = (p && p.e && p.eh) || (!p || !p.e ? o.deH : '') || '';
     // status: o da Torre de Controle
     let st, k;
     if (t && t.sit && t.sit !== 'Pendente') { st = t.sit === 'Devolução total' ? 'Devolução total' : 'Entregue' + (t.ch ? ' ' + t.ch.slice(11, 16) : ''); k = t.sit === 'Devolução total' ? 'red' : 'ent'; }
@@ -757,18 +758,19 @@ const PE = {
     const at = antes && prev ? Math.max(0, Math.round((new Date(prev) - new Date(antes)) / 864e5)) * 24 : 0;
     return { loja: o.loja, rota: o.rota || '—', un: (o.cliente || '').trim(), antes, prev, hora: String(hora).slice(0, 5) || '-', at, st, k };
   },
-  base(rede, d1, d2) { return R.filter(o => !['grade', 'cancelado', 'semreg'].includes(o.et) && (!rede || o.rede === rede)).filter(o => { const a = PE.antes(o); return a && (!d1 || a >= d1) && (!d2 || a <= d2); }); }
+  prev: o => (o.p && o.p.e) || o.de || '',
+  base(rede, d1, d2, hoje) { const hj = HJ(); return R.filter(o => !['grade', 'cancelado', 'semreg'].includes(o.et) && (!rede || o.rede === rede)).filter(o => { const a = PE.antes(o); return a && (!d1 || a >= d1) && (!d2 || a <= d2) || hoje && PE.prev(o) === hj; }); }
 };
-function peConta() { const r = $('per_r').value, l = PE.base(r, $('per_d1').value, $('per_d2').value); $('per_n').textContent = l.length ? nf(l.length) + ' entregas' + (r ? '' : ' em ' + new Set(l.map(o => o.rede)).size + ' redes') + ' com esses filtros (dados carregados no portal).' : 'Nenhuma entrega com esses filtros nos dados carregados no portal. Amplie o período do portal se precisar.'; }
+function peConta() { const r = $('per_r').value, l = PE.base(r, $('per_d1').value, $('per_d2').value, $('per_h').checked); $('per_n').textContent = l.length ? nf(l.length) + ' entregas' + (r ? '' : ' em ' + new Set(l.map(o => o.rede)).size + ' redes') + ' com esses filtros (dados carregados no portal).' : 'Nenhuma entrega com esses filtros nos dados carregados no portal. Amplie o período do portal se precisar.'; }
 $('pdfe').onclick = () => { const redes = [...new Set(R.filter(o => o.et !== 'grade').map(o => o.rede).filter(Boolean))].sort();
   const v = $('per_r').value; $('per_r').innerHTML = '<option value="">Todas as redes (um PDF por rede)</option>' + redes.map(r => `<option value="${esc(r)}">${esc(r + ' · ' + nomeRede(r))}</option>`).join(''); $('per_r').value = v;
   if (!$('per_d1').value) { const h = HJ(); $('per_d1').value = h; $('per_d2').value = K.iso(new Date(Date.now() + 2 * 864e5)); }
   $('per_m').textContent = ''; peConta(); $('dpe').showModal(); };
-$('dpex').onclick = () => $('dpe').close(); ['per_r', 'per_d1', 'per_d2'].forEach(i => $(i).onchange = peConta);
+$('dpex').onclick = () => $('dpe').close(); ['per_r', 'per_d1', 'per_d2', 'per_h'].forEach(i => $(i).onchange = peConta);
 $('per_g').onclick = async () => {
-  const msg = $('per_m'), rede = $('per_r').value, d1 = $('per_d1').value, d2 = $('per_d2').value;
+  const msg = $('per_m'), rede = $('per_r').value, d1 = $('per_d1').value, d2 = $('per_d2').value, inclHoje = $('per_h').checked;
   if (!dl) { msg.textContent = 'Download indisponível aqui.'; return; }
-  const base = PE.base(rede, d1, d2); if (!base.length) { msg.textContent = 'Nenhuma entrega com esses filtros.'; return; }
+  const base = PE.base(rede, d1, d2, inclHoje); if (!base.length) { msg.textContent = 'Nenhuma entrega com esses filtros.'; return; }
   msg.textContent = 'Gerando o PDF…';
   try {
     await lib(new URL('jspdf.umd.min.js', document.baseURI).href, 'jspdf');
