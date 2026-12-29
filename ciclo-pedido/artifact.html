@@ -100,7 +100,7 @@ table.lin .ob,table.lin .tal{margin-left:6px}table.lin .tal{display:inline-block
 #rtx{width:100%;min-height:200px;font-size:14px;line-height:1.5}
 </style>
 <section id="v-painel" style="display:grid;gap:18px">
-<div class="box cib"><div class="hd"><h2>Ciclo do dia</h2><div class="fl"><button type="button" class="b" id="dant" aria-label="Dia anterior">‹</button><select class="f" id="rd" aria-label="Dia de carregamento"></select><button type="button" class="b" id="dpro" aria-label="Próximo dia">›</button><select class="f" id="op" aria-label="Operação"><option value="FOOD">Food</option></select><select class="f" id="bs" aria-label="O que contar"><option value="c">Só o que foi captado</option><option value="t">Todos os pedidos</option></select><button type="button" class="b p" id="rcop">Copiar resumo</button><button type="button" class="b" id="pdfp">PDF por rede</button></div></div>
+<div class="box cib"><div class="hd"><h2>Ciclo do dia</h2><div class="fl"><button type="button" class="b" id="dant" aria-label="Dia anterior">‹</button><select class="f" id="rd" aria-label="Dia de carregamento"></select><button type="button" class="b" id="dpro" aria-label="Próximo dia">›</button><select class="f" id="op" aria-label="Operação"><option value="FOOD">Food</option></select><select class="f" id="bs" aria-label="O que contar"><option value="c">Só o que foi captado</option><option value="t">Todos os pedidos</option></select><button type="button" class="b p" id="rcop">Copiar resumo</button><button type="button" class="b" id="pdfp">PDF por rede (programação de entregas)</button></div></div>
 <div class="cic" id="cic"></div><p class="sm mu" id="cicn"></p><span class="sm mu" id="rm" role="status"></span><textarea class="f" id="rtx" readonly hidden aria-label="Texto do resumo"></textarea></div>
 <h2 id="acu" style="margin-top:8px"></h2>
 <div class="nx2"><div class="kc"><button type="button" class="kh" id="kr"><span>Rotas não expedidas</span><em id="krn">—</em><small id="krs"></small></button><div id="krl"></div></div>
@@ -122,7 +122,7 @@ table.lin .ob,table.lin .tal{margin-left:6px}table.lin .tal{display:inline-block
 @media(max-width:760px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 4px 3px 8em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;color:var(--mu);font-size:13px}}
 </style>
 <section id="v-pedidos" class="box" hidden>
-<div class="hd"><h2 id="lt">Pedidos</h2><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="b" id="pdfr">PDF por rede</button><button type="button" class="b" id="pdfe">Programação de entregas</button><button type="button" class="b" id="xls">Baixar Excel</button></span></div>
+<div class="hd"><h2 id="lt">Pedidos</h2><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="b" id="pdfr">PDF por rede (programação de entregas)</button><button type="button" class="b" id="pdfe" hidden>Programação de entregas</button><button type="button" class="b" id="xls">Baixar Excel</button></span></div>
 <div class="fl"><input class="f" id="q" type="search" placeholder="Pedido, loja, cliente ou rota" aria-label="Buscar"><select class="f" id="fe" aria-label="Etapa"></select><select class="f" id="fa" aria-label="Alerta"></select><select class="f" id="fd" aria-label="Dia de carregamento"></select><select class="f" id="fr" aria-label="Rede"></select><select class="f" id="ft" aria-label="Transportadora"></select><button type="button" class="b" id="lim">Limpar</button></div>
 <div class="av" id="cxi" hidden style="background:var(--soft);border-color:#CDE5D5;color:var(--g1)"></div><p class="sm mu" id="msgx" role="status"></p>
 <div class="tw"><table class="stack lin"><thead><tr><th>Loja</th><th>Pedido</th><th>Etapa</th><th>Rota</th><th>Captado</th><th>Carrega</th><th>Saiu do CD</th><th>Entrega</th><th>Chegada</th></tr></thead><tbody id="tb"></tbody></table></div>
@@ -135,7 +135,7 @@ table.lin .ob,table.lin .tal{margin-left:6px}table.lin .tal{display:inline-block
 #tr td{min-width:0}#tr small{display:block;font-size:13px;color:var(--mu);line-height:1.35}#tr .rd{color:var(--bad)}#tr .ch{margin-top:2px}
 </style>
 <section id="v-rotas" class="box" hidden>
-<div class="hd"><h2 id="rtit">Resumo de rotas</h2><div class="fl"><button type="button" class="b" id="rant" aria-label="Dia anterior">‹</button><select class="f" id="rr" aria-label="Dia de carregamento das rotas"></select><button type="button" class="b" id="rpro" aria-label="Próximo dia">›</button><select class="f" id="opr" aria-label="Operação das rotas"></select><button type="button" class="b p" id="rcp">Copiar resumo</button><button type="button" class="b" id="rxl">Baixar Excel</button><button type="button" class="b" id="pdfq">PDF por rede</button></div></div>
+<div class="hd"><h2 id="rtit">Resumo de rotas</h2><div class="fl"><button type="button" class="b" id="rant" aria-label="Dia anterior">‹</button><select class="f" id="rr" aria-label="Dia de carregamento das rotas"></select><button type="button" class="b" id="rpro" aria-label="Próximo dia">›</button><select class="f" id="opr" aria-label="Operação das rotas"></select><button type="button" class="b p" id="rcp">Copiar resumo</button><button type="button" class="b" id="rxl">Baixar Excel</button><button type="button" class="b" id="pdfq">PDF por rede (programação de entregas)</button></div></div>
 <p id="rlin"></p>
 <div class="kr" id="kpr"></div>
 <div class="fl"><input class="f" id="qr" type="search" placeholder="Rota, transportadora, motorista ou placa" aria-label="Buscar rota"><select class="f" id="rs" aria-label="Situação da rota"></select><select class="f" id="ro" aria-label="Ordenar rotas"><option value="">Por horário</option><option value="atr">Mais atrasadas primeiro</option><option value="pmenos">Menos separadas primeiro</option><option value="pmais">Mais separadas primeiro</option><option value="pend">Mais entregas pendentes primeiro</option></select></div>
@@ -826,7 +826,7 @@ $('per_g').onclick = async () => {
     await dl.save({ filename: nomeArq.replace(/[^\w .-]/g, ''), data: doc.output('blob') }); msg.textContent = 'PDF salvo: ' + nf(base.length) + ' entregas, ' + redes.length + (redes.length === 1 ? ' rede.' : ' redes.');
   } catch (e) { msg.textContent = e && e.code === 'declined' ? 'Download cancelado.' : 'Não foi possível gerar o PDF (' + (e && e.message || 'erro') + ').'; console.error(e); }
 };
-$('pdfr').onclick = () => pdfRede($('msgx')); $('pdfp').onclick = () => pdfRede($('rm')); $('pdfq').onclick = () => pdfRede($('rmsg'));
+$('pdfr').onclick = $('pdfp').onclick = $('pdfq').onclick = () => $('pdfe').onclick();
 
 /* ---------- eventos ---------- */
 function ir() { const v = location.hash.slice(1); S.v = ['painel', 'pedidos', 'rotas', 'importar'].includes(v) ? v : 'painel';
