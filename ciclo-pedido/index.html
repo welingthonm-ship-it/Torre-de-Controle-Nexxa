@@ -182,10 +182,10 @@ dialog{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 24px))
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><div><h2 id="dt"></h2><p class="sm" id="ds"></p></div><button type="button" id="dx">Fechar</button></div><div class="db" id="dc"></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
-<script src="/site/config.js?v=202612291251"></script>
-<script src="/ciclo-pedido/web.js?v=202612291251"></script>
+<script src="/site/config.js?v=202612291253"></script>
+<script src="/ciclo-pedido/web.js?v=202612291253"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="/ciclo-pedido/core.js?v=202612291251"></script>
+<script src="/ciclo-pedido/core.js?v=202612291253"></script>
 <script>
 {
 const K = Ciclo, $ = i => document.getElementById(i), PID = 'unvlfnfgtojduiozsepp';
@@ -766,7 +766,7 @@ const PE = {
 };
 function peConta() { const r = $('per_r').value, l = PE.base(r, $('per_d1').value, $('per_d2').value); $('per_n').textContent = l.length ? nf(l.length) + ' entregas' + (r ? '' : ' em ' + new Set(l.map(o => o.rede)).size + ' redes') + ' com esses filtros (dados carregados no portal).' : 'Nenhuma entrega com esses filtros nos dados carregados no portal. Amplie o período do portal se precisar.'; }
 $('pdfe').onclick = () => { const redes = [...new Set(R.filter(o => o.et !== 'grade').map(o => o.rede).filter(Boolean))].sort();
-  const v = $('per_r').value; $('per_r').innerHTML = '<option value="">Todas as redes (uma seção por rede)</option>' + redes.map(r => `<option value="${esc(r)}">${esc(r + ' · ' + nomeRede(r))}</option>`).join(''); $('per_r').value = v;
+  const v = $('per_r').value; $('per_r').innerHTML = '<option value="">Todas as redes (um PDF por rede)</option>' + redes.map(r => `<option value="${esc(r)}">${esc(r + ' · ' + nomeRede(r))}</option>`).join(''); $('per_r').value = v;
   if (!$('per_d1').value) { const h = HJ(); $('per_d1').value = h; $('per_d2').value = K.iso(new Date(Date.now() + 2 * 864e5)); }
   $('per_m').textContent = ''; peConta(); $('dpe').showModal(); };
 $('dpex').onclick = () => $('dpe').close(); ['per_r', 'per_d1', 'per_d2'].forEach(i => $(i).onchange = peConta);
@@ -777,10 +777,10 @@ $('per_g').onclick = async () => {
   msg.textContent = 'Gerando o PDF…';
   try {
     await lib(new URL('jspdf.umd.min.js', document.baseURI).href, 'jspdf');
-    const { jsPDF } = window.jspdf, W = 738, H = 932, doc = new jsPDF({ unit: 'pt', format: [W, H] });
+    const { jsPDF } = window.jspdf, W = 738, H = 932; let doc;
     let F = 'helvetica';
-    try { if (!PE.fontes) PE.fontes = await Promise.all(['Regular', 'Bold'].map(async w => { const b = new Uint8Array(await (await fetch(new URL('carlito-' + w + '.ttf', document.baseURI).href)).arrayBuffer()); let t = ''; for (let i = 0; i < b.length; i += 32768) t += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(t); }));
-      doc.addFileToVFS('carlito-r.ttf', PE.fontes[0]); doc.addFont('carlito-r.ttf', 'Carlito', 'normal'); doc.addFileToVFS('carlito-b.ttf', PE.fontes[1]); doc.addFont('carlito-b.ttf', 'Carlito', 'bold'); F = 'Carlito'; } catch (e) { PE.fontes = null; }
+    try { if (!PE.fontes) PE.fontes = await Promise.all(['Regular', 'Bold'].map(async w => { const b = new Uint8Array(await (await fetch(new URL('carlito-' + w + '.ttf', document.baseURI).href)).arrayBuffer()); let t = ''; for (let i = 0; i < b.length; i += 32768) t += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(t); })); F = 'Carlito'; } catch (e) { PE.fontes = null; }
+    const novo = () => { const d = new jsPDF({ unit: 'pt', format: [W, H] }); if (F === 'Carlito') { d.addFileToVFS('carlito-r.ttf', PE.fontes[0]); d.addFont('carlito-r.ttf', 'Carlito', 'normal'); d.addFileToVFS('carlito-b.ttf', PE.fontes[1]); d.addFont('carlito-b.ttf', 'Carlito', 'bold'); } return d; };
     const DK = [18, 48, 43], GR = [14, 107, 79], OR = [232, 130, 58], GT = [91, 102, 115], X0 = 22, X1 = W - 22;
     const STY = { ent: [[227, 244, 234], [27, 107, 58]], rota: [[220, 235, 250], [31, 78, 140]], cli: [[224, 242, 241], [15, 110, 99]], red: [[251, 227, 229], [180, 35, 24]], prog: [[232, 236, 235], [68, 80, 92]] };
     const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'], MES = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
@@ -788,11 +788,11 @@ $('per_g').onclick = async () => {
     const cx = { ANTES: [X0 + 333, X0 + 388], PREVISTA: [X0 + 393, X0 + 458], HORA: [X0 + 463, X0 + 520], ATRASO: [X0 + 525, X0 + 565], STATUS: [X0 + 570, X1] };
     const fit = (t, w) => { t = String(t || ''); while (t.length > 3 && doc.getTextWidth(t) > w) t = t.slice(0, -2); return t; };
     const redes = [...new Set(base.map(o => o.rede))].sort((a, b) => nomeRede(a).localeCompare(nomeRede(b)));
-    let primeira = true;
+    let feitos = 0;
     for (const r of redes) {
       const L = base.filter(o => o.rede === r).map(PE.linha).sort((a, b) => (a.prev + a.hora + a.loja).localeCompare(b.prev + b.hora + b.loja));
       const nome = nomeRede(r).toUpperCase(), mes = MES[+(d1 || HJ()).slice(5, 7) - 1] + ' ' + (d1 || HJ()).slice(0, 4);
-      if (!primeira) doc.addPage(); primeira = false; let pg = 1, y;
+      doc = novo(); let pg = 1, y;
       const topo = () => { doc.setFillColor(...DK); doc.rect(0, 0, W, 108, 'F'); doc.setFillColor(...OR); doc.rect(0, 0, 7, 108, 'F');
         doc.setTextColor(159, 227, 200); doc.setFont(F, 'bold'); doc.setFontSize(13); doc.text(nome, X0 + 2, 28); doc.text(mes, X1, 28, { align: 'right' });
         doc.setTextColor(255); doc.setFontSize(29); doc.text('Programação de entregas', X0 + 2, 62);
@@ -826,9 +826,11 @@ $('per_g').onclick = async () => {
           y += 16; }
       }
       rod();
+      const arq = (nomeRede(r) + ' - programacao de entregas ' + (d1 || '') + (d2 && d2 !== d1 ? ' a ' + d2 : '') + '.pdf').replace(/[^\w À-ÿ.-]/g, '');
+      msg.textContent = 'Salvando ' + (++feitos) + ' de ' + redes.length + ': ' + nomeRede(r) + '…';
+      await dl.save({ filename: arq, data: doc.output('blob') });
     }
-    const nomeArq = (rede ? nomeRede(rede) : 'Todas as redes') + ' - programacao de entregas ' + (d1 || '') + (d2 && d2 !== d1 ? ' a ' + d2 : '') + '.pdf';
-    await dl.save({ filename: nomeArq.replace(/[^\w .-]/g, ''), data: doc.output('blob') }); msg.textContent = 'PDF salvo: ' + nf(base.length) + ' entregas, ' + redes.length + (redes.length === 1 ? ' rede.' : ' redes.');
+    msg.textContent = 'PDFs salvos: ' + redes.length + (redes.length === 1 ? ' arquivo' : ' arquivos, um por rede') + ', com ' + nf(base.length) + ' entregas.';
   } catch (e) { msg.textContent = e && e.code === 'declined' ? 'Download cancelado.' : 'Não foi possível gerar o PDF (' + (e && e.message || 'erro') + ').'; console.error(e); }
 };
 $('pdfr').onclick = $('pdfp').onclick = $('pdfq').onclick = () => $('pdfe').onclick();
