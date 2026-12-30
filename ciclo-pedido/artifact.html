@@ -762,7 +762,7 @@ const PE = {
     let prev = PE.prev(o) || antes, hora = (p && p.e && p.eh) || (!p || !p.e ? o.deH : '') || '';
     // status: o da Torre de Controle
     let st, k;
-    if (t && t.sit && t.sit !== 'Pendente') { st = t.sit === 'Devolução total' ? 'Devolução total' : 'Entregue' + (t.ch ? ' ' + t.ch.slice(11, 16) : ''); k = t.sit === 'Devolução total' ? 'red' : 'ent'; }
+    if (t && t.sit && t.sit !== 'Pendente') { st = t.sit === 'Devolução total' ? 'Devolução total' : 'Entregue' + (t.ch ? ' ' + t.ch.slice(8, 10) + '/' + t.ch.slice(5, 7) + ' ' + t.ch.slice(11, 16) : ''); k = t.sit === 'Devolução total' ? 'red' : 'ent'; }
     else if (t && t.ch) { st = 'No cliente ' + t.ch.slice(11, 16); k = 'cli'; }
     else if (t && t.saiu) { st = 'Em rota'; k = 'rota'; }
     else if (prev > hj) { st = 'Conforme programação'; k = 'prog'; }

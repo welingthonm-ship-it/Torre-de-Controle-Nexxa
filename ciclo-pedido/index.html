@@ -184,10 +184,10 @@ dialog{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 24px))
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><div><h2 id="dt"></h2><p class="sm" id="ds"></p></div><button type="button" id="dx">Fechar</button></div><div class="db" id="dc"></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
-<script src="/site/config.js?v=202612301106"></script>
-<script src="/ciclo-pedido/web.js?v=202612301106"></script>
+<script src="/site/config.js?v=202612301118"></script>
+<script src="/ciclo-pedido/web.js?v=202612301118"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="/ciclo-pedido/core.js?v=202612301106"></script>
+<script src="/ciclo-pedido/core.js?v=202612301118"></script>
 <script>
 {
 const K = Ciclo, $ = i => document.getElementById(i), PID = 'unvlfnfgtojduiozsepp';
@@ -767,7 +767,7 @@ const PE = {
     let prev = PE.prev(o) || antes, hora = (p && p.e && p.eh) || (!p || !p.e ? o.deH : '') || '';
     // status: o da Torre de Controle
     let st, k;
-    if (t && t.sit && t.sit !== 'Pendente') { st = t.sit === 'Devolução total' ? 'Devolução total' : 'Entregue' + (t.ch ? ' ' + t.ch.slice(11, 16) : ''); k = t.sit === 'Devolução total' ? 'red' : 'ent'; }
+    if (t && t.sit && t.sit !== 'Pendente') { st = t.sit === 'Devolução total' ? 'Devolução total' : 'Entregue' + (t.ch ? ' ' + t.ch.slice(8, 10) + '/' + t.ch.slice(5, 7) + ' ' + t.ch.slice(11, 16) : ''); k = t.sit === 'Devolução total' ? 'red' : 'ent'; }
     else if (t && t.ch) { st = 'No cliente ' + t.ch.slice(11, 16); k = 'cli'; }
     else if (t && t.saiu) { st = 'Em rota'; k = 'rota'; }
     else if (prev > hj) { st = 'Conforme programação'; k = 'prog'; }
