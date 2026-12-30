@@ -177,6 +177,7 @@ dialog{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 24px))
 <label class="sm"><b>Rede</b><br><select class="f" id="per_r" style="min-width:260px"></select></label>
 <div style="display:flex;gap:12px;flex-wrap:wrap"><label class="sm"><b>Entrega da grade de</b><br><input class="f" type="date" id="per_d1"></label><label class="sm"><b>até</b><br><input class="f" type="date" id="per_d2"></label></div>
 <label class="sm"><b>Entregas</b><br><select class="f" id="per_s"><option value="">Pendentes e entregues</option><option value="p">Só pendentes</option><option value="e">Só entregues</option></select></label>
+<label class="sm" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="per_u" style="margin-top:3px"><span><b>Unificar as redes num PDF só</b> (com "Todas as redes": cada rede começa numa página nova, com o cabeçalho dela)</span></label>
 <label class="sm" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="per_h" style="margin-top:3px"><span><b>Incluir as entregas planejadas para hoje</b> (data de entrega do Histórico), mesmo com a data da grade original fora do filtro</span></label>
 <p class="sm mu" id="per_n"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="b p" id="per_g">Gerar PDF para os clientes</button><button type="button" class="b" id="per_a">PDF de análise: sem registro na Torre</button></div><p class="sm" id="per_m" role="status"></p></div></dialog>
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><div><h2 id="dt"></h2><p class="sm" id="ds"></p></div><button type="button" id="dx">Fechar</button></div><div class="db" id="dc"></div></dialog>
@@ -819,11 +820,11 @@ async function gerarPE(analise) {
     const lista = analise ? sem : ok;
     if (!lista.length) { msg.textContent = analise ? 'Nenhuma entrega "Sem registro na Torre" com esses filtros.' : 'Todas as entregas com esses filtros estão "Sem registro na Torre": use o PDF de análise.'; return; }
     const redes = analise ? ['ANALISE'] : [...new Set(ok.map(x => x.g))].sort((a, b) => nomeGrupo(a).localeCompare(nomeGrupo(b)));
-    let feitos = 0;
+    let feitos = 0; const unir = !analise && !rede && $('per_u').checked;
     for (const r of redes) {
       const L = (analise ? sem : ok.filter(x => x.g === r)).sort(srt);
       const nome = analise ? 'SEM REGISTRO NA TORRE' : nomeGrupo(r).toUpperCase(), mes = MES[+(d1 || HJ()).slice(5, 7) - 1] + ' ' + (d1 || HJ()).slice(0, 4);
-      doc = novo(); let pg = 1, y;
+      if (unir && doc) doc.addPage(); else doc = novo(); let pg = 1, y;
       const topo = () => { doc.setFillColor(...DK); doc.rect(0, 0, W, 108, 'F'); doc.setFillColor(...OR); doc.rect(0, 0, 7, 108, 'F');
         doc.setTextColor(159, 227, 200); doc.setFont(F, 'bold'); doc.setFontSize(13); doc.text(nome, X0 + 2, 28); doc.text(mes, X1, 28, { align: 'right' });
         doc.setTextColor(255); doc.setFontSize(29); doc.text(analise ? 'Análise da Torre de Controle' : 'Programação de entregas', X0 + 2, 62);
@@ -858,9 +859,11 @@ async function gerarPE(analise) {
       }
       rod();
       const arq = ((analise ? 'Sem registro na Torre - analise' : nomeGrupo(r) + ' - programacao de entregas') + ' ' + (d1 || '') + (d2 && d2 !== d1 ? ' a ' + d2 : '') + '.pdf').replace(/[^\w À-ÿ.-]/g, '');
-      msg.textContent = 'Salvando ' + (++feitos) + ' de ' + redes.length + ': ' + (analise ? 'análise' : nomeGrupo(r)) + '…';
+      ++feitos; if (unir) continue;
+      msg.textContent = 'Salvando ' + feitos + ' de ' + redes.length + ': ' + (analise ? 'análise' : nomeGrupo(r)) + '…';
       await dl.save({ filename: arq, data: doc.output('blob') });
     }
+    if (unir) { msg.textContent = 'Salvando o PDF unificado…'; await dl.save({ filename: ('Todas as redes - programacao de entregas ' + (d1 || '') + (d2 && d2 !== d1 ? ' a ' + d2 : '') + '.pdf').replace(/[^\w À-ÿ.-]/g, ''), data: doc.output('blob') }); msg.textContent = 'PDF unificado salvo: ' + redes.length + ' redes (cada uma começa numa página nova), ' + nf(ok.length) + ' entregas' + (sem.length ? '; ' + nf(sem.length) + ' sem registro na Torre ficaram no PDF de análise.' : '.'); return; }
     msg.textContent = analise ? 'PDF de análise salvo: ' + nf(sem.length) + (sem.length === 1 ? ' entrega' : ' entregas') + ' sem registro na Torre.' : 'PDFs salvos: ' + redes.length + (redes.length === 1 ? ' arquivo' : ' arquivos, um por rede') + ', com ' + nf(ok.length) + ' entregas' + (sem.length ? ' (' + nf(sem.length) + ' sem registro na Torre fora dos PDFs: estão no PDF de análise).' : '.');
   } catch (e) { msg.textContent = e && e.code === 'declined' ? 'Download cancelado.' : 'Não foi possível gerar o PDF (' + (e && e.message || 'erro') + ').'; console.error(e); }
 }
