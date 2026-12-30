@@ -184,10 +184,10 @@ dialog{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 24px))
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><div><h2 id="dt"></h2><p class="sm" id="ds"></p></div><button type="button" id="dx">Fechar</button></div><div class="db" id="dc"></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
-<script src="/site/config.js?v=202612300944"></script>
-<script src="/ciclo-pedido/web.js?v=202612300944"></script>
+<script src="/site/config.js?v=202612300954"></script>
+<script src="/ciclo-pedido/web.js?v=202612300954"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="/ciclo-pedido/core.js?v=202612300944"></script>
+<script src="/ciclo-pedido/core.js?v=202612300954"></script>
 <script>
 {
 const K = Ciclo, $ = i => document.getElementById(i), PID = 'unvlfnfgtojduiozsepp';
@@ -746,7 +746,7 @@ async function pdfRede(msg) {
 }
 
 /* ---------- redes: lojas de várias siglas que são do mesmo cliente ---------- */
-const GRUPOS = { 'Halipar': ['GRI', 'MTN', 'CRS', 'JIN', 'MIL', 'COS', 'CMR', 'HAL'], 'Grupo Trigo': ['GE', 'CB'], 'Vassoura Quebrada': ['VAS', 'AFK'] };
+const GRUPOS = { 'Halipar': ['GRI', 'MTN', 'CRS', 'JIN', 'MIL', 'COS', 'CMR', 'HAL'], 'Grupo Trigo': ['GE', 'CB'], 'Grupo Antaris': ['JRC', 'VAS', 'AFK'] };
 const GRUPO_DE = Object.fromEntries(Object.entries(GRUPOS).flatMap(([g, l]) => l.map(x => [x, g])));
 const grupoDe = r => GRUPO_DE[r] ? 'G:' + GRUPO_DE[r] : r;
 const nomeGrupo = k => k && k.startsWith('G:') ? k.slice(2) : nomeRede(k);

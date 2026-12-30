@@ -741,7 +741,7 @@ async function pdfRede(msg) {
 }
 
 /* ---------- redes: lojas de várias siglas que são do mesmo cliente ---------- */
-const GRUPOS = { 'Halipar': ['GRI', 'MTN', 'CRS', 'JIN', 'MIL', 'COS', 'CMR', 'HAL'], 'Grupo Trigo': ['GE', 'CB'], 'Vassoura Quebrada': ['VAS', 'AFK'] };
+const GRUPOS = { 'Halipar': ['GRI', 'MTN', 'CRS', 'JIN', 'MIL', 'COS', 'CMR', 'HAL'], 'Grupo Trigo': ['GE', 'CB'], 'Grupo Antaris': ['JRC', 'VAS', 'AFK'] };
 const GRUPO_DE = Object.fromEntries(Object.entries(GRUPOS).flatMap(([g, l]) => l.map(x => [x, g])));
 const grupoDe = r => GRUPO_DE[r] ? 'G:' + GRUPO_DE[r] : r;
 const nomeGrupo = k => k && k.startsWith('G:') ? k.slice(2) : nomeRede(k);
