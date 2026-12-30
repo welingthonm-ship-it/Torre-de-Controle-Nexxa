@@ -178,7 +178,7 @@ dialog{border:0;border-radius:12px;padding:0;width:min(640px,calc(100vw - 24px))
 <div style="display:flex;gap:12px;flex-wrap:wrap"><label class="sm"><b>Entrega da grade de</b><br><input class="f" type="date" id="per_d1"></label><label class="sm"><b>até</b><br><input class="f" type="date" id="per_d2"></label></div>
 <label class="sm"><b>Entregas</b><br><select class="f" id="per_s"><option value="">Pendentes e entregues</option><option value="p">Só pendentes</option><option value="e">Só entregues</option></select></label>
 <label class="sm" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="per_h" style="margin-top:3px"><span><b>Incluir as entregas planejadas para hoje</b> (data de entrega do Histórico), mesmo com a data da grade original fora do filtro</span></label>
-<p class="sm mu" id="per_n"></p><div><button type="button" class="b p" id="per_g">Gerar PDF</button></div><p class="sm" id="per_m" role="status"></p></div></dialog>
+<p class="sm mu" id="per_n"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="b p" id="per_g">Gerar PDF para os clientes</button><button type="button" class="b" id="per_a">PDF de análise: sem registro na Torre</button></div><p class="sm" id="per_m" role="status"></p></div></dialog>
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><div><h2 id="dt"></h2><p class="sm" id="ds"></p></div><button type="button" id="dx">Fechar</button></div><div class="db" id="dc"></div></dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -788,14 +788,14 @@ const PE = {
   entregue: o => !!(o.t && o.t.sit && o.t.sit !== 'Pendente'),
   base(rede, d1, d2, hoje, sit) { const hj = HJ(); sit = sit === undefined ? $('per_s').value : sit; return R.filter(o => !sit || (sit === 'e') === PE.entregue(o)).filter(o => !['grade', 'cancelado', 'semreg'].includes(o.et) && (!rede || grupoDe(o.rede) === rede)).filter(o => { const a = PE.antes(o); return a && (!d1 || a >= d1) && (!d2 || a <= d2) || hoje && PE.prev(o) === hj; }); }
 };
-function peConta() { const r = $('per_r').value, l = PE.base(r, $('per_d1').value, $('per_d2').value, $('per_h').checked); $('per_n').textContent = l.length ? nf(l.length) + ' entregas' + (r ? '' : ' em ' + new Set(l.map(o => grupoDe(o.rede))).size + ' redes') + ' com esses filtros (dados carregados no portal).' : 'Nenhuma entrega com esses filtros nos dados carregados no portal. Amplie o período do portal se precisar.'; }
+function peConta() { const r = $('per_r').value, l = PE.base(r, $('per_d1').value, $('per_d2').value, $('per_h').checked); const sr = l.filter(o => PE.linha(o).st === 'Sem registro na Torre').length; $('per_n').textContent = l.length ? nf(l.length - sr) + ' entregas para os clientes' + (r ? '' : ' em ' + new Set(l.map(o => grupoDe(o.rede))).size + ' redes') + (sr ? ' · ' + nf(sr) + ' sem registro na Torre (só no PDF de análise)' : '') + ' (dados carregados no portal).' : 'Nenhuma entrega com esses filtros nos dados carregados no portal. Amplie o período do portal se precisar.'; }
 $('pdfe').onclick = () => { const sig = new Map(); R.filter(o => o.et !== 'grade' && o.rede).forEach(o => { const g = grupoDe(o.rede); if (!sig.has(g)) sig.set(g, new Set()); sig.get(g).add(o.rede); });
   const redes = [...sig.keys()].sort((a, b) => nomeGrupo(a).localeCompare(nomeGrupo(b)));
   const v = $('per_r').value; $('per_r').innerHTML = '<option value="">Todas as redes (um PDF por rede)</option>' + redes.map(r => `<option value="${esc(r)}">${esc(nomeGrupo(r) + ' · ' + [...sig.get(r)].sort().join(', '))}</option>`).join(''); $('per_r').value = v;
   if (!$('per_d1').value) { const h = HJ(); $('per_d1').value = h; $('per_d2').value = K.iso(new Date(Date.now() + 2 * 864e5)); }
   $('per_m').textContent = ''; peConta(); $('dpe').showModal(); };
 $('dpex').onclick = () => $('dpe').close(); ['per_r', 'per_d1', 'per_d2', 'per_h', 'per_s'].forEach(i => $(i).onchange = peConta);
-$('per_g').onclick = async () => {
+async function gerarPE(analise) {
   const msg = $('per_m'), rede = $('per_r').value, d1 = $('per_d1').value, d2 = $('per_d2').value, inclHoje = $('per_h').checked;
   if (!dl) { msg.textContent = 'Download indisponível aqui.'; return; }
   const base = PE.base(rede, d1, d2, inclHoje); if (!base.length) { msg.textContent = 'Nenhuma entrega com esses filtros.'; return; }
@@ -812,16 +812,22 @@ $('per_g').onclick = async () => {
     const tq = new Date(torreEm || Date.now()), tor = tq.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' de ' + tq.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
     const cx = { ANTES: [X0 + 333, X0 + 388], PREVISTA: [X0 + 393, X0 + 458], HORA: [X0 + 463, X0 + 520], ATRASO: [X0 + 525, X0 + 565], STATUS: [X0 + 570, X1] };
     const fit = (t, w) => { t = String(t || ''); while (t.length > 3 && doc.getTextWidth(t) > w) t = t.slice(0, -2); return t; };
-    const redes = [...new Set(base.map(o => grupoDe(o.rede)))].sort((a, b) => nomeGrupo(a).localeCompare(nomeGrupo(b)));
+    // clientes: sem as entregas 'Sem registro na Torre'; análise: só elas, de todas as redes, num PDF
+    const linhas = base.map(o => Object.assign(PE.linha(o), { g: grupoDe(o.rede) })), srt = (a, b) => (a.prev + a.hora + a.loja).localeCompare(b.prev + b.hora + b.loja);
+    const sem = linhas.filter(x => x.st === 'Sem registro na Torre'), ok = linhas.filter(x => x.st !== 'Sem registro na Torre');
+    if (analise) sem.forEach(x => { x.un = nomeGrupo(x.g) + ' · ' + x.un; });
+    const lista = analise ? sem : ok;
+    if (!lista.length) { msg.textContent = analise ? 'Nenhuma entrega "Sem registro na Torre" com esses filtros.' : 'Todas as entregas com esses filtros estão "Sem registro na Torre": use o PDF de análise.'; return; }
+    const redes = analise ? ['ANALISE'] : [...new Set(ok.map(x => x.g))].sort((a, b) => nomeGrupo(a).localeCompare(nomeGrupo(b)));
     let feitos = 0;
     for (const r of redes) {
-      const L = base.filter(o => grupoDe(o.rede) === r).map(PE.linha).sort((a, b) => (a.prev + a.hora + a.loja).localeCompare(b.prev + b.hora + b.loja));
-      const nome = nomeGrupo(r).toUpperCase(), mes = MES[+(d1 || HJ()).slice(5, 7) - 1] + ' ' + (d1 || HJ()).slice(0, 4);
+      const L = (analise ? sem : ok.filter(x => x.g === r)).sort(srt);
+      const nome = analise ? 'SEM REGISTRO NA TORRE' : nomeGrupo(r).toUpperCase(), mes = MES[+(d1 || HJ()).slice(5, 7) - 1] + ' ' + (d1 || HJ()).slice(0, 4);
       doc = novo(); let pg = 1, y;
       const topo = () => { doc.setFillColor(...DK); doc.rect(0, 0, W, 108, 'F'); doc.setFillColor(...OR); doc.rect(0, 0, 7, 108, 'F');
         doc.setTextColor(159, 227, 200); doc.setFont(F, 'bold'); doc.setFontSize(13); doc.text(nome, X0 + 2, 28); doc.text(mes, X1, 28, { align: 'right' });
-        doc.setTextColor(255); doc.setFontSize(29); doc.text('Programação de entregas', X0 + 2, 62);
-        doc.setFont(F, 'normal'); doc.setFontSize(13); doc.text('Confira a data, o horário previstos e o status da sua loja · Torre às ' + tor, X0 + 2, 87); return 130; };
+        doc.setTextColor(255); doc.setFontSize(29); doc.text(analise ? 'Análise da Torre de Controle' : 'Programação de entregas', X0 + 2, 62);
+        doc.setFont(F, 'normal'); doc.setFontSize(13); doc.text(analise ? 'Entregas programadas sem registro na Torre · uso interno, não enviar aos clientes · Torre às ' + tor : 'Confira a data, o horário previstos e o status da sua loja · Torre às ' + tor, X0 + 2, 87); return 130; };
       const rod = () => { doc.setFont(F, 'bold'); doc.setFontSize(9); doc.setTextColor(...GT); doc.text(L.length + ' entregas  /  ' + nome, X0, H - 30); doc.setTextColor(...GR); doc.text(String(pg), X1, H - 30, { align: 'right' });
         doc.setFont(F, 'normal'); doc.setFontSize(8); doc.setTextColor(...GT); doc.text('Antes: data de entrega original da grade da rota. Prevista: dia programado. O atraso é a diferença entre as duas. Status conforme a Torre de Controle às ' + tor.replace(/(\d\d\/\d\d)$/, '$1/' + tq.getFullYear()) + '.', X0, H - 16); };
       y = topo();
@@ -851,13 +857,14 @@ $('per_g').onclick = async () => {
           y += 16; }
       }
       rod();
-      const arq = (nomeGrupo(r) + ' - programacao de entregas ' + (d1 || '') + (d2 && d2 !== d1 ? ' a ' + d2 : '') + '.pdf').replace(/[^\w À-ÿ.-]/g, '');
-      msg.textContent = 'Salvando ' + (++feitos) + ' de ' + redes.length + ': ' + nomeGrupo(r) + '…';
+      const arq = ((analise ? 'Sem registro na Torre - analise' : nomeGrupo(r) + ' - programacao de entregas') + ' ' + (d1 || '') + (d2 && d2 !== d1 ? ' a ' + d2 : '') + '.pdf').replace(/[^\w À-ÿ.-]/g, '');
+      msg.textContent = 'Salvando ' + (++feitos) + ' de ' + redes.length + ': ' + (analise ? 'análise' : nomeGrupo(r)) + '…';
       await dl.save({ filename: arq, data: doc.output('blob') });
     }
-    msg.textContent = 'PDFs salvos: ' + redes.length + (redes.length === 1 ? ' arquivo' : ' arquivos, um por rede') + ', com ' + nf(base.length) + ' entregas.';
+    msg.textContent = analise ? 'PDF de análise salvo: ' + nf(sem.length) + (sem.length === 1 ? ' entrega' : ' entregas') + ' sem registro na Torre.' : 'PDFs salvos: ' + redes.length + (redes.length === 1 ? ' arquivo' : ' arquivos, um por rede') + ', com ' + nf(ok.length) + ' entregas' + (sem.length ? ' (' + nf(sem.length) + ' sem registro na Torre fora dos PDFs: estão no PDF de análise).' : '.');
   } catch (e) { msg.textContent = e && e.code === 'declined' ? 'Download cancelado.' : 'Não foi possível gerar o PDF (' + (e && e.message || 'erro') + ').'; console.error(e); }
-};
+}
+$('per_g').onclick = () => gerarPE(false); $('per_a').onclick = () => gerarPE(true);
 $('pdfr').onclick = $('pdfp').onclick = $('pdfq').onclick = () => $('pdfe').onclick();
 
 /* ---------- eventos ---------- */
